@@ -77,7 +77,7 @@ if($item) {
 			</div>
 
 
-			<div class="c-box newsletter i:newsletter">
+			<? /* <div class="c-box newsletter i:newsletter">
 				<h3>Tilmeld Nyhedsbrev</h3>
 		
 				<form action="//kbhff.us15.list-manage.com/subscribe/post?u=d2a926649ebcf316af87a05bb&amp;id=141ae6f59f" method="post" target="_blank">
@@ -92,7 +92,8 @@ if($item) {
 					</ul>
 				</form>
 
-			</div>
+			</div> */ ?>
+
 		</div>
 
 	</div>

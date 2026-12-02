@@ -115,8 +115,13 @@ $footer_navigation = $this->navigation("footer");
 
 	<div id="footer">
 		<div class="row">
-			<div class="column">
-				<h3>KBHFF</h3>
+			<div class="column shortcuts">
+				<h3>Københavns Fødevarefællesskab</h3>
+				<p class="cvr">CVR.nr: 32996671</p>
+				<ul>
+					<li class="contact"><a href="/kontakt">Kontakt os</a></li>
+					<li><a href="https://kbhff.dk">kbhff.dk</a></li>
+				</ul>
 			</div>
 			<div class="column shortcuts">
 			<? if($footer_navigation): ?>
@@ -129,26 +134,15 @@ $footer_navigation = $this->navigation("footer");
 			<? endif ?>
 			</div>
 			
-			<div class="column newsletter i:newsletter">
-				<h3>Tilmeld Nyhedsbrev</h3>
-				<form action="//kbhff.us15.list-manage.com/subscribe/post?u=d2a926649ebcf316af87a05bb&amp;id=141ae6f59f" method="post" target="_blank">
-					<input type="hidden" name="b_d2a926649ebcf316af87a05bb_141ae6f59f" value="">
-					<div class="field email required">
-						<label for="footer_input_email">E-mailadresse</label>
-						<input type="email" value="" name="EMAIL" id="footer_input_email" />
-					</div>
-
-					<ul class="actions">
-						<li class="submit"><input type="submit" value="Tilmeld" name="subscribe" class="button" /></li>
-					</ul>
-				</form>
+			<div class="column shortcuts">
+				<h3>Det med småt</h3>
+				<ul>
+					<li class="businessterms"><a href="/handelsbetingelser">Handelsbetingelser</a></li>
+					<li class="personaldata"><a href="/persondata">Persondata</a></li>
+				</ul>
 			</div>
 		</div>
 		<ul class="servicenavigation">
-			<li class="businessterms"><a href="/handelsbetingelser">Handelsbetingelser</a></li>
-			<li class="personaldata"><a href="/persondata">Persondata</a></li>
-			<li class="contact"><a href="/kontakt">Kontakt</a></li>
-			<li><a href="https://kbhff.dk">kbhff.dk</a></li>
 			<li class="copyright">Københavns Fødevarefællesskab, 2024</li>
 		</ul>
 	</div>

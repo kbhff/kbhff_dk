@@ -116,7 +116,7 @@ $post_items = $IC->getItems([
 				<li class="readmore"><a href="/om" class="button primary">Læs mere</a></li>
 			</ul>
 		</div>
-		
+
 		<? if($post_items): ?>
 		<div class="news">
 			<h2 itemprop="headline">Udvalgte nyheder</h2>
@@ -161,7 +161,7 @@ $post_items = $IC->getItems([
 		</div>
 		<? endif ?>
 
-		<!--div class="c-box newsletter i:newsletter">
+		<? /* <div class="c-box newsletter i:newsletter">
 			<h3>Tilmeld Nyhedsbrev</h3>
 	
 			<form action="//kbhff.us15.list-manage.com/subscribe/post?u=d2a926649ebcf316af87a05bb&amp;id=141ae6f59f" method="post" target="_blank">
@@ -176,7 +176,7 @@ $post_items = $IC->getItems([
 				</ul>
 			</form>
 
-		</div-->
+		</div> */ ?>
 
 		<div class="hero">
 			<img src="https://kbhff.dk/images/273/single_media/380x.png" alt="KBHFF veggie bag" />
