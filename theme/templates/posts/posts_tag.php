@@ -15,18 +15,19 @@ else {
 	$page = false;
 }
 
+
 // Get posts
 $items = $IC->paginate([
 	"pattern" => [
 		"itemtype" => $itemtype, 
 		"status" => 1, 
-		"tags" => $itemtype.":".addslashes($selected_tag), 
 		"extend" => [
 			"tags" => true, 
 			"user" => true, 
 			"mediae" => true
 		]
 	],
+	"tags" => $itemtype.":".addslashes($selected_tag), 
 	"page" => $page,
 	"limit" => 20
 ]);
@@ -46,9 +47,11 @@ $categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
 
 		<div class="c-two-thirds posts">
 
+<?		if($selected_tag === "Nyhedsbreve"): ?>
+			<h1><?= $selected_tag ?></h1>
+<?		else: ?>
 			<h1>Artikler om <?= $selected_tag ?></h1>
-
-
+<?		endif; ?>
 
 		<?	if($items && $items["range_items"]): ?>
 			<ul class="items articles">

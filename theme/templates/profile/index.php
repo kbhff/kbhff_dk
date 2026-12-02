@@ -21,9 +21,21 @@ $order_items_without_pickupdate = $SC->getOrderItems(["department_pickupdate" =>
 $unpaid_membership = $UC->hasUnpaidMembership();
 $unpaid_orders = $SC->getUnpaidOrders();
 
+$IC = new Items();
+$newsletter_post_items = $IC->getItems([
+	"itemtype" => "post",
+	"tags" => "post:Nyhedsbreve",
+	"status" => 1,
+	"limit" => 2,
+	"extend" => [
+		"tags" => true,
+		"readstate" => true,
+		"user" => true,
+		"mediae" => true
+	]
+]);
+
 ?>
-
-
 
 <div class="scene profile i:profile">
 
@@ -39,7 +51,7 @@ $unpaid_orders = $SC->getUnpaidOrders();
 				<h1>Velkommen <span class="name"><?= $user['nickname'] ? $user['nickname'] : $user['firstname'] . " " . $user['lastname'] ?></span></h1>
 				<p>
 					På denne side kan du se og rette oplysninger om dig og dit medlemskab.
-					Du kan også se og rette dine eksisterende bestillinger og lave en ny bestilling (åbner GrøntShoppen).
+					Du kan også se og rette dine eksisterende bestillinger og <a href="/butik">lave en ny bestilling</a>.
 				</p>
 				<p>
 					Dit årlige kontingent opkræves hvert år i juni måned, du kan læse mere om dette og resten af vores <a href="/handelsbetingelser">handelsbetingelser her</a>. 
@@ -172,6 +184,51 @@ $unpaid_orders = $SC->getUnpaidOrders();
 			</div>
 
 			<? endif; ?>
+
+
+			<? if($newsletter_post_items): ?>
+			<div class="news">
+				<h2 itemprop="headline">De seneste nyhedsbreve</h2>
+				<ul class="items articles">
+				<? foreach($newsletter_post_items as $item): 
+					$media = $IC->sliceMediae($item, "mediae"); ?>
+					<li class="item article id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle" data-readstate="<?= $item["readstate"] ?>">
+
+						<? if($media): ?>
+						<div class="image item_id:<?= $media["item_id"] ?> format:<?= $media["format"] ?> variant:<?= $media["variant"] ?>"></div>
+						<? endif; ?>
+
+
+						<?= $HTML->articleTags($item, [
+							"context" => ["post"],
+							"url" => "/nyheder/tag"
+						]) ?>
+
+
+						<h3 itemprop="headline"><a href="/nyheder/<?= $item["sindex"] ?>"><?= preg_replace("/<br>|<br \/>/", "", $item["name"]) ?></a></h3>
+
+
+						<?= $HTML->articleInfo($item, "/nyheder/".$item["sindex"], [
+							"media" => $media, 
+							"sharing" => true
+						]) ?>
+
+
+						<? if($item["description"]): ?>
+						<div class="description" itemprop="description">
+							<p><?= nl2br($item["description"]) ?></p>
+						</div>
+						<? endif; ?>
+
+					</li>
+				<? endforeach; ?>
+				</ul>
+
+				<ul class="actions">
+					<li class="news"><a href="/nyheder/tag/Nyhedsbreve" class="button primary">Se alle nyhedsbreve</a></li>
+				</ul>
+			</div>
+			<? endif ?>
 
 		</div>
 

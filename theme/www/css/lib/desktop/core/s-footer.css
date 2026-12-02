@@ -42,6 +42,11 @@
 	line-height: 24px;
 	color: #ffffff;
 }
+#footer .row p.cvr {
+	color: #ffffff;
+	padding-bottom: 24px;
+}
+
 
 /* NEWSLETTER SECTION IN FOOTER */
 #footer .newsletter h3 {
