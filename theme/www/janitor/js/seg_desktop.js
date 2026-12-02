@@ -1,5 +1,5 @@
 /*
-asset-builder @ 2026-01-14 16:59:50
+asset-builder @ 2026-12-02 20:41:23
 */
 
 /*seg_desktop_include.js*/
@@ -291,6 +291,7 @@ Util.Animation = u.a = new function() {
 	}
 	this._animationqueue = {};
 	this.requestAnimationFrame = function(node, callback, duration) {
+		duration = duration || false;
 		if(!u.a.__animation_frame_start) {
 			u.a.__animation_frame_start = Date.now();
 		}
@@ -300,7 +301,9 @@ Util.Animation = u.a = new function() {
 		u.a._animationqueue[id].node = node;
 		u.a._animationqueue[id].callback = callback;
 		u.a._animationqueue[id].duration = duration;
-		u.t.setTimer(u.a, function() {u.a.finalAnimationFrame(id)}, duration);
+		if(duration) {
+			u.t.setTimer(u.a, function() {u.a.finalAnimationFrame(id)}, duration);
+		}
 		if(!u.a._animationframe) {
 			window._requestAnimationFrame = eval(u.vendorProperty("requestAnimationFrame"));
 			window._cancelAnimationFrame = eval(u.vendorProperty("cancelAnimationFrame"));
@@ -312,7 +315,7 @@ Util.Animation = u.a = new function() {
 						animation["__animation_frame_start_"+id] = timestamp;
 					}
 					if(fun(animation.node[animation.callback])) {
-						animation.node[animation.callback]((timestamp-animation["__animation_frame_start_"+id]) / animation.duration);
+						animation.node[animation.callback]((timestamp-animation["__animation_frame_start_"+id]) / (animation.duration ? animation.duration : 1));
 					}
 				}
 				if(Object.keys(u.a._animationqueue).length) {
@@ -513,6 +516,41 @@ Util.cookieReference = function(node, _options) {
 	}
 	return ref;
 }
+Util.date = function(format, timestamp, months) {
+	var date = timestamp ? new Date(timestamp) : new Date();
+	if(isNaN(date.getTime())) {
+		if(new Date(timestamp.replace(/ /, "T"))) {
+			date = new Date(timestamp.replace(/ /, "T"));
+		}
+		else {
+			if(!timestamp.match(/[A-Z]{3}\+[0-9]{4}/)) {
+				if(timestamp.match(/ \+[0-9]{4}/)) {
+					date = new Date(timestamp.replace(/ (\+[0-9]{4})/, " GMT$1"));
+				}
+			}
+		}
+		if(isNaN(date.getTime())) {
+			date = new Date();
+		}
+	}
+	var tokens = /d|j|m|n|F|Y|G|H|i|s/g;
+	var chars = new Object();
+	chars.j = date.getDate();
+	chars.d = (chars.j > 9 ? "" : "0") + chars.j;
+	chars.n = date.getMonth()+1;
+	chars.m = (chars.n > 9 ? "" : "0") + chars.n;
+	chars.F = months ? months[date.getMonth()] : "";
+	chars.Y = date.getFullYear();
+	chars.G = date.getHours();
+	chars.H = (chars.G > 9 ? "" : "0") + chars.G;
+	var i = date.getMinutes();
+	chars.i = (i > 9 ? "" : "0") + i;
+	var s = date.getSeconds();
+	chars.s = (s > 9 ? "" : "0") + s;
+	return format.replace(tokens, function (_) {
+		return _ in chars ? chars[_] : _.slice(1, _.length - 1);
+	});
+};
 Util.querySelector = u.qs = function(query, scope) {
 	scope = scope ? scope : document;
 	return scope.querySelector(query);
@@ -1473,7 +1511,7 @@ u.e.addOnloadEvent = function(action) {
 				delete window["_Onload_" + this.id];
 			}
 		}
-		eval('window["_Onload_' + id + '"].eventCallback = function() {u.bug("load");window["_Onload_'+id+'"].callback(event);}');
+		eval('window["_Onload_' + id + '"].eventCallback = function() {window["_Onload_'+id+'"].callback(event);}');
 		u.e.addEvent(window, "load", window["_Onload_" + id].eventCallback);
 	}
 }
@@ -1989,6 +2027,13 @@ Util.Form = u.f = new function() {
 		_form._focus_z_index = 50;
 		_form._validation = true;
 		_form._debug = false;
+		_form._item_id = _form.getAttribute("data-item_id");
+		if(!_form._item_id) {
+			var item_id_match = _form.action.match(/\/([0-9]+)(\/|$)/);
+			if(item_id_match) {
+				_form._item_id = item_id_match[1];
+			}
+		}
 		_form._label_style = u.cv(_form, "labelstyle");
 		_form._callback_ready = "ready";
 		_form._callback_submitted = "submitted";
@@ -2040,11 +2085,6 @@ Util.Form = u.f = new function() {
 		_form.inputs = {};
 		_form.actions = {};
 		_form._error_inputs = {};
-		var fields = u.qsa(".field", _form);
-		for(i = 0; i < fields.length; i++) {
-			field = fields[i];
-			u.f.initField(_form, field);
-		}
 		var hidden_inputs = u.qsa("input[type=hidden]", _form);
 		for(i = 0; i < hidden_inputs.length; i++) {
 			hidden_input = hidden_inputs[i];
@@ -2053,6 +2093,11 @@ Util.Form = u.f = new function() {
 				hidden_input._form = _form;
 				hidden_input.val = this._value;
 			}
+		}
+		var fields = u.qsa(".field", _form);
+		for(i = 0; i < fields.length; i++) {
+			field = fields[i];
+			u.f.initField(_form, field);
 		}
 		var actions = u.qsa(".actions li input[type=button],.actions li input[type=submit],.actions li input[type=reset],.actions li a.button", _form);
 		for(i = 0; i < actions.length; i++) {
@@ -2185,6 +2230,10 @@ Util.Form = u.f = new function() {
 				u.e.addEvent(field.input, "change", this._update_checkbox_field);
 				this.inputOnEnter(field.input);
 				this.activateInput(field.input);
+				if(u.e.event_support != "touch") {
+					u.e.addEvent(field.input.label, "mouseenter", this._mouseenter.bind(field.input));
+					u.e.addEvent(field.input.label, "mouseleave", this._mouseleave.bind(field.input));
+				}
 			}
 			else if(u.hc(field, "radiobuttons")) {
 				field.type = "radiobuttons";
@@ -2200,6 +2249,10 @@ Util.Form = u.f = new function() {
 					u.e.addEvent(input, "change", this._updated);
 					this.inputOnEnter(input);
 					this.activateInput(input);
+					if(u.e.event_support != "touch") {
+						u.e.addEvent(input.label, "mouseenter", this._mouseenter.bind(input));
+						u.e.addEvent(input.label, "mouseleave", this._mouseleave.bind(input));
+					}
 				}
 			}
 			else if(u.hc(field, "date|datetime")) {
@@ -2221,11 +2274,19 @@ Util.Form = u.f = new function() {
 				field.input._form = _form;
 				field.input.label = u.qs("label[for='"+field.input.id+"']", field);
 				field.input.field = field;
+				field.file_delete_action = field.getAttribute("data-file-delete");
+				field.file_order_action = field.getAttribute("data-file-order");
+				field.file_update_metadata_action = field.getAttribute("data-file-update-metadata");
+				field.file_media_info_action = field.getAttribute("data-file-media-info");
+				field._item_id = _form._item_id;
 				field.input.val = this._value_file;
+				field.div_droparea = u.we(field.input, "div", {"class":"droparea"});
 				field.filelist = u.qs("ul.filelist", field);
 				if(!field.filelist) {
-					field.filelist = u.ae(field, "ul", {"class":"filelist"});
-					field.insertBefore(field.help, field.filelist);
+					field.filelist = u.ae(field.div_droparea, "ul", {"class":"filelist"});
+				}
+				else {
+					field.div_droparea.appendChild(field.filelist);
 				}
 				field.filelist.field = field;
 				field.uploaded_files = u.qsa("li.uploaded", field.filelist);
@@ -2262,6 +2323,7 @@ Util.Form = u.f = new function() {
 	this.initButton = function(_form, action) {
 		action._form = _form;
 		action.setAttribute("tabindex", 0);
+		action.confirm = action.getAttribute("data-confirm");
 		this.buttonOnEnter(action);
 		this.activateButton(action);
 	}
@@ -2270,8 +2332,8 @@ Util.Form = u.f = new function() {
 			if (this.inputs[name] && this.inputs[name].field && this.inputs[name].type != "hidden" && !this.inputs[name].getAttribute("readonly")) {
 				this.inputs[name]._used = false;
 				this.inputs[name].val("");
-				if(fun(u.f.updateDefaultState)) {
-					u.f.updateDefaultState(this.inputs[name]);
+				if(fun(this.inputs[name].updateDefaultState)) {
+					this.inputs[name].updateDefaultState();
 				}
 			}
 		}
@@ -2464,7 +2526,8 @@ Util.Form = u.f = new function() {
 			this.field.filelist.load_queue = 0;
 			for(i = 0; i < files.length; i++) {
 				file = files[i];
-				li_file = u.ae(this.field.filelist, "li", {"html":file.name, "class":"new format:"+file.name.substring(file.name.lastIndexOf(".")+1).toLowerCase()})
+				li_file = u.ae(this.field.filelist, "li", {"html":file.name, "class":"new"})
+				li_file.setAttribute("data-format", file.name.substring(file.name.lastIndexOf(".")+1).toLowerCase());
 				li_file.input = this;
 				if(file.type.match(/image/)) {
 					li_file.image = new Image();
@@ -2472,8 +2535,8 @@ Util.Form = u.f = new function() {
 					u.ac(li_file, "loading");
 					this.field.filelist.load_queue++;
 					li_file.image.onload = function() {
-						u.ac(this.li, "width:"+this.width);
-						u.ac(this.li, "height:"+this.height);
+						this.li.setAttribute("data-width", this.width);
+						this.li.setAttribute("data-height", this.height);
 						u.rc(this.li, "loading");
 						this.li.input.field.filelist.load_queue--;
 						delete this.li.image;
@@ -2488,9 +2551,34 @@ Util.Form = u.f = new function() {
 					u.ac(li_file, "loading");
 					this.field.filelist.load_queue++;
 					li_file.video.onloadedmetadata = function() {
-						u.bug("loaded", this);
-						u.ac(this.li, "width:"+this.videoWidth);
-						u.ac(this.li, "height:"+this.videoHeight);
+						if(!this.videoWidth || !this.videoHeight && this.li.input._form && this.li.input.field.file_media_info_action) {
+							delete this.li.video;
+							var data = new FormData();
+							data.append("input_name", "video");
+							data.append("video[]", file, file.name);
+							data.append("csrf-token", this.li.input._form.inputs["csrf-token"].val());
+							this.response = function(response) {
+								u.bug("response", response);
+								var width = 0;
+								var height = 0;
+								if(response && response.cms_object && response.cms_object.length && response.cms_object[0].width && response.cms_object[0].height) {
+									width = response.cms_object[0].width;
+									height = response.cms_object[0].height;
+								}
+								this.li.setAttribute("data-width", width);
+								this.li.setAttribute("data-height", height);
+								u.rc(this.li, "loading");
+								this.li.input.field.filelist.load_queue--;
+								u.f.filelistUpdated(this.li.input);
+							}
+							u.request(this, this.li.input.field.file_media_info_action, {
+								"method": "post",
+								"data": data,
+							});
+							return;
+						}
+						this.li.setAttribute("data-width", this.videoWidth);
+						this.li.setAttribute("data-height", this.videoHeight);
 						u.rc(this.li, "loading");
 						this.li.input.field.filelist.load_queue--;
 						delete this.li.video;
@@ -2508,6 +2596,7 @@ Util.Form = u.f = new function() {
 				this.field.uploaded_files = [];
 			}
 			u.f.filelistUpdated(this);
+			this.focus();
 		}
 		else if(this.field.uploaded_files && this.field.uploaded_files.length) {
 			u.rc(this.field, "has_new_files");
@@ -2519,6 +2608,7 @@ Util.Form = u.f = new function() {
 		else {
 			u.rc(this.field, "has_new_files");
 		}
+		u.f.updateFilePreview(this.field);
 	}
 	this.filelistUpdated = function(input) {
 		if(input.field.filelist.load_queue === 0) {
@@ -2527,9 +2617,402 @@ Util.Form = u.f = new function() {
 			delete input.e_updated;
 		}
 	}
+	this.updateFilePreview = function(field) {
+		if(!field.input.multiple) {
+			if(field.filelist.preview) {
+				if(field.filelist.preview.parentNode) {
+					field.filelist.removeChild(field.filelist.preview);
+				}
+				if(field.filelist.preview.ul_actions) {
+					field.div_droparea.removeChild(field.filelist.preview.ul_actions);
+				}
+				if(field.filelist.preview.ul_controls) {
+					field.div_droparea.removeChild(field.filelist.preview.ul_controls);
+				}
+				if(obj(u.k)) {
+					u.k.removeKey(field.filelist.preview.keyboard_target, "e");
+					u.k.removeKey(field.filelist.preview.keyboard_target, "DELETE");
+				}
+				delete field.filelist.preview;
+				u.rc(field.filelist, "previewing");
+			}
+			var file = u.qs("li.uploaded", field.filelist);
+			if(file) {
+				u.ac(field.filelist, "previewing");
+				field.filelist.preview = u.ae(field.filelist, "li", {"class":"preview"});
+				field.filelist.preview.field = field;
+				field.filelist.preview.file = file;
+				field.filelist.preview.controls_parent = field.div_droparea;
+				field.filelist.preview.keyboard_target = field;
+				u.f.addPreview(field.filelist.preview);
+			}
+		}
+		else {
+			if(field.ul_previews) {
+				var preview, li_preview, i, files, file, previews;
+				previews = u.qsa("li.preview", field.ul_previews);
+				for(i = 0; i < previews.length; i++) {
+					preview = previews[i];
+					if(obj(u.k)) {
+						u.k.removeKey(preview.keyboard_target, "e");
+						u.k.removeKey(preview.keyboard_target, "DELETE");
+					}
+				}
+				field.removeChild(field.ul_previews);
+				delete field.ul_previews;
+			}
+			field.ul_previews = u.ae(field, "ul", {"class": "previews"});
+			field.ul_previews.field = field;
+			files = u.qsa("li.uploaded", field.filelist);
+			if(files) {
+				for(i = 0; i < files.length; i++) {
+					file = files[i];
+					preview = u.ae(field.ul_previews, "li", {"class":"preview", "tabindex": 0});
+					preview.field = field;
+					preview.file = file;
+					preview.controls_parent = preview;
+					preview.keyboard_target = preview;
+					u.f.addPreview(preview);
+				}
+			}
+			if(field.file_order_action) {
+				u.sortable(field.ul_previews);
+				field.ul_previews.picked = function(node) {}
+				field.ul_previews.dropped = function(node) {
+					var order = this.getNodeOrder({node_property:"media_id"});
+					var form_data = new FormData();
+					form_data.append("csrf-token", this.field._form.inputs["csrf-token"].val());
+					form_data.append("item_id", this.field._item_id);
+					form_data.append("order", order.join(","));
+					this.response = function(response) {
+						page.notify(response);
+					}
+					u.request(this, field.file_order_action, {
+						"method": "post", 
+						"data": form_data
+					});
+				}
+			}
+		}
+	}
+	this.addPreview = function(preview) {
+		preview.media_id = preview.file.getAttribute("data-media_id");
+		preview.media_name = preview.file.innerHTML;
+		preview.media_description = preview.file.getAttribute("data-description");
+		preview.media_format = preview.file.getAttribute("data-format");
+		preview.media_variant = preview.file.getAttribute("data-variant");
+		preview.media_width = preview.file.getAttribute("data-width");
+		preview.media_height = preview.file.getAttribute("data-height");
+		preview.media_created_at = preview.file.getAttribute("data-created_at");
+		preview.media_poster = preview.file.getAttribute("data-poster");
+		preview.view = u.ie(preview, "div", {"class":"view"});
+		u.ae(preview.view, "span", {"class": "name", "html": preview.media_name});
+		if(preview.field.file_delete_action || preview.field.file_update_metadata_action) {
+			preview.ul_actions = u.ae(preview.controls_parent, "ul", {"class":"actions"});
+		}
+		if(preview.field.file_update_metadata_action) {
+			preview.bn_edit = u.ae(preview.ul_actions, "li", {"class": "edit", "html": "edit"});
+			preview.bn_edit.preview = preview;
+			u.ce(preview.bn_edit);
+			preview.bn_edit.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			preview.bn_edit.clicked = function(event) {
+				u.e.kill(event);
+				u.f.editMetadata(this.preview);
+			}
+			if(obj(u.k)) {
+				u.k.addKey(preview.keyboard_target, "e", {
+					"callback": preview.bn_edit.clicked.bind(preview.bn_edit),
+					"focused": true,
+				});
+			}
+		}
+		if(preview.field.file_delete_action) {
+			preview.bn_delete = u.ae(preview.ul_actions, "li", {"class": "delete", "html": "Are you sure?"});
+			preview.bn_delete.preview = preview;
+			u.ce(preview.bn_delete);
+			preview.bn_delete.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			preview.bn_delete.clicked = function(event) {
+				u.e.kill(event);
+				if(u.hc(this, "confirm")) {
+					u.f.deleteFile(this.preview);
+				}
+				else {
+					u.ac(this, "confirm");
+					this.t_confirm = u.t.setTimer(this, "restore", 1500);
+				}
+			}
+			preview.bn_delete.restore = function() {
+				u.rc(this, "confirm");
+			}
+			if(obj(u.k)) {
+				u.k.addKey(preview.keyboard_target, "DELETE", {
+					"callback": preview.bn_delete.clicked.bind(preview.bn_delete),
+					"focused": true,
+				});
+			}
+		}
+		if(preview.media_format.match(/^(jpg|png|gif)$/i)) {
+			u.f.addImagePreview(preview);
+		}
+		else if(preview.media_format.match(/^(mp3|ogg|wav|aac)$/i)) {
+			u.f.addAudioPreview(preview);
+		}
+		else if(preview.media_format.match(/^(mov|mp4|ogv|3gp)$/i)) {
+			u.f.addVideoPreview(preview);
+		}
+		else if(preview.media_format.match(/^zip$/i)) {
+			u.f.addZipPreview(preview);
+		}
+		else if(preview.media_format.match(/^pdf$/i)) {
+			u.f.addPdfPreview(preview);
+		}
+	}
+	this.addImagePreview = function(preview) {
+		u.ac(preview, "preview_image");
+		var image_src = "/images/"+preview.field._item_id+"/"+preview.media_variant+"/"+preview.offsetWidth+"x."+preview.media_format;
+		u.ass(preview.view, {
+			"aspect-ratio": preview.media_width / preview.media_height,
+			"backgroundImage": "url("+image_src+"?"+u.randomString(4)+")"
+		});
+	}
+	this.addPdfPreview = function(preview) {
+		u.ac(preview, "preview_pdf");
+		u.ass(preview.view, {
+			"backgroundImage": "url(/images/0/pdf/30x.png)"
+		});
+	}
+	this.addZipPreview = function(preview) {
+		u.ac(preview, "preview_zip");
+		u.ass(preview.view, {
+			"backgroundImage": "url(/images/0/zip/30x.png)"
+		});
+	}
+	this.addAudioPreview = function(preview) {
+		u.ac(preview, "preview_audio");
+		var audio_src = "/audios/"+preview.field._item_id+"/"+preview.media_variant+"/128."+preview.media_format;
+		preview.player = u.audioPlayer({"loop":true, "preload":"metadata"});
+		preview.player.preview = preview;
+		u.ae(preview.view, preview.player);
+		preview.player.load(audio_src+"?"+u.randomString(4));
+		this.addMediaPlayerControls(preview.player);
+	}
+	this.addVideoPreview = function(preview) {
+		u.ac(preview, "preview_video");
+		var video_src = "/videos/"+preview.field._item_id+"/"+preview.media_variant+"/1000x."+preview.media_format;
+		preview.player = u.videoPlayer({"muted":true, "loop":true, "preload":"metadata"});
+		preview.player.media.setAttribute("tabindex", -1);
+		preview.player.preview = preview;
+		u.ae(preview.view, preview.player);
+		u.ac(preview, "loading-preview");
+		preview.player.loadedmetadata = function(event) {
+			u.rc(this.preview, "loading-preview");
+		}
+		preview.player.load(video_src+"?"+u.randomString(4));
+		u.ass(preview.view, {
+			"aspect-ratio": preview.media_width / preview.media_height,
+		});
+		if(preview.media_poster) {
+			var poster_src = "/images/"+preview.field._item_id+"/"+preview.media_variant+"/1000x."+preview.media_poster;
+			preview.player.media.poster = poster_src;
+		}
+		this.addMediaPlayerControls(preview.player);
+	}
+	this.addMediaPlayerControls = function(player) {
+		var ul_controls = u.ae(player.preview.controls_parent, "ul", {"class":"controls"});
+		player.preview.ul_controls = ul_controls;
+		var bn_play = u.ae(ul_controls, "li", {"class":"play"});
+		bn_play.player = player;
+		bn_play.ul_controls = ul_controls;
+		u.ce(bn_play);
+		bn_play.inputStarted = function(event) {
+			u.e.kill(event);
+		}
+		bn_play.clicked = function(event) {
+			u.e.kill(event);
+			if(!u.hc(this.ul_controls, "playing")) {
+				this.player.play();
+				u.ac(this.ul_controls, "playing");
+			}
+			else {
+				this.player.pause();
+				u.rc(this.ul_controls, "playing");
+			}
+		}
+		if(u.hc(player.preview, "preview_video")) {
+			var bn_mute = u.ae(ul_controls, "li", {"class":"mute"});
+			bn_mute.player = player;
+			bn_mute.ul_controls = ul_controls;
+			u.ce(bn_mute);
+			bn_mute.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			bn_mute.clicked = function(event) {
+				u.e.kill(event);
+				if(!u.hc(this.ul_controls, "muted")) {
+					this.player.mute();
+					u.ac(this.ul_controls, "muted");
+				}
+				else {
+					this.player.unmute();
+					u.rc(this.ul_controls, "muted");
+				}
+			}
+			u.ac(ul_controls, "muted");
+		}
+	}
+	this.editMetadataOverlay = function(preview, title) {
+		var overlay = u.overlay({
+			"title": title,
+			"width": 600,
+			"height": 510,
+			"esc": true
+		});
+		overlay.preview = preview;
+		overlay.closed = function(event) {
+			this.preview.field.input.focus();
+		}
+		return overlay;
+	}
+	this.editMetadata = function(preview) {
+		preview.overlay = this.editMetadataOverlay(preview, preview.media_name);
+		var form = u.f.addForm(preview.overlay.div_content);
+		form.preview = preview;
+		form.setAttribute("data-item_id", preview.field._item_id);
+		u.f.addField(form, {
+			"name": "csrf-token",
+			"type": "hidden",
+			"value": preview.field._form.inputs["csrf-token"].val(),
+		});
+		var fieldset = u.f.addFieldset(form);
+		if(u.hc(preview, "preview_video")) {
+			u.f.addField(fieldset, {
+				"name": "file_poster[0]",
+				"type": "files",
+				"max": 1,
+				"label": "Poster for this file name.",
+				"value": (preview.media_poster ? [{
+					"name": "Poster",
+					"variant": preview.media_variant,
+					"format": preview.media_poster,
+					"width": preview.media_width,
+					"height": preview.media_height,
+				}] : false),
+				"hint_message": "Add a poster for the file. This will be provided to search engines for better ranking.",
+				"file_delete": preview.field.getAttribute("data-file-delete"),
+				"is_poster": true,
+			});
+		}
+		u.f.addField(fieldset, {
+			"name": "file_name",
+			"type": "string",
+			"label": "SEO friendly file name.",
+			"value": preview.media_name,
+			"hint_message": "Enter the name or title of the file. This will be provided to search engines for better ranking.",
+		});
+		u.f.addField(fieldset, {
+			"name": "created_at",
+			"type": "datetime",
+			"label": "Created date and time",
+			"value": (preview.media_created_at ? preview.media_created_at : u.date("Y-m-d H:i:s")),
+			"hint_message": "When was the file created. This will be provided to search engines for better ranking.",
+		});
+		u.f.addField(fieldset, {
+			"name": "file_description",
+			"type": "text",
+			"label": "Description",
+			"value": preview.media_description,
+			"hint_message": "Enter a meaningful description for the file. This will be provided to search engines for better ranking.",
+		});
+		u.f.addAction(form, {
+			"name": "update",
+			"value": "Update",
+			"class": "button primary",
+		});
+		u.f.addAction(form, {
+			"name": "cancel",
+			"value": "Cancel",
+			"class": "button",
+		});
+		u.f.init(form);
+		form.actions.cancel.clicked = function() {
+			this._form.preview.overlay.close();
+		}
+		u.k.addKey(form, "s", {
+			"callback":"submit",
+			"focused":true
+		});
+		if(u.hc(preview, "preview_video")) {
+			form.inputs["file_poster[0]"].focus();
+		}
+		else {
+			form.inputs["file_name"].focus();
+		}
+		form.submitted = function(iN) {
+			var form_data = this.getData();
+			form_data.append("file_variant", this.preview.media_variant);
+			form_data.append("item_id", this.preview.field._item_id);
+			u.ac(this, "submitting");
+			this.response = function(response) {
+				page.notify(response);
+				u.rc(this, "submitting");
+				if(response && response.cms_status == "success") {
+					this.preview.file.innerHTML = response.cms_object.name;
+					this.preview.file.setAttribute("data-media_id", response.cms_object.id);
+					this.preview.file.setAttribute("data-description", response.cms_object.description);
+					this.preview.file.setAttribute("data-variant", response.cms_object.variant);
+					this.preview.file.setAttribute("data-format", response.cms_object.format);
+					this.preview.file.setAttribute("data-height", response.cms_object.height ? response.cms_object.height : "");
+					this.preview.file.setAttribute("data-width", response.cms_object.width ? response.cms_object.width : "");
+					this.preview.file.setAttribute("data-poster", response.cms_object.poster ? response.cms_object.poster : "");
+					this.preview.file.setAttribute("data-created_at", response.cms_object.created_at);
+					u.f.updateFilePreview(this.preview.field);
+					this.preview.overlay.close();
+				}
+			}
+			u.request(this, this.preview.field.file_update_metadata_action, {
+				"method":"post",
+				"data":form_data
+			});
+		}
+	}
+	this.deleteFile = function(preview) {
+		var form_data = new FormData();
+		form_data.append("csrf-token", preview.field._form.inputs["csrf-token"].val());
+		form_data.append("item_id", preview.field._item_id);
+		form_data.append("file_variant", preview.media_variant);
+		if(preview.field.getAttribute("data-is-poster")) {
+			form_data.append("is_poster", preview.field.getAttribute("data-is-poster"));
+		}
+		preview.deleteResponse = function(response) {
+			page.notify(response);
+			if(response.cms_status && response.cms_status == "success") {
+				this.file.parentNode.removeChild(this.file);
+				this.field.uploaded_files = u.qsa("li.uploaded", this.field.filelist);
+				u.f.updateFilePreview(this.field);
+				if(fun(this.field.input.fileDeleted)) {
+					this.field.input.fileDeleted(this.file);
+				}
+			}
+		}
+		u.request(preview, preview.field.file_delete_action, {
+			"callback": "deleteResponse",
+			"method": "post",
+			"data": form_data
+		});
+	}
 	this.updateFilelistStatus = function(form, response) {
-		if(form && form.inputs && response && response.cms_status == "success" && response.cms_object && response.cms_object.mediae) {
-			var mediae = JSON.parse(JSON.stringify(response.cms_object.mediae));
+		if(form && form.inputs && response && response.cms_status == "success" && response.cms_object && (response.cms_object.mediae || response.cms_object.length && response.cms_object[0].variant)) {
+			var mediae;
+			if(response.cms_object.mediae) {
+				mediae = JSON.parse(JSON.stringify(response.cms_object.mediae));
+			}
+			else {
+				mediae = JSON.parse(JSON.stringify(response.cms_object));
+			}
 			var filelists = u.qsa("div.field.files ul.filelist", form);
 			var i, j, k, filelist, old_files, old_file, new_files, new_files;
 			for(i = 0; i < filelists.length; i++) {
@@ -2543,7 +3026,7 @@ Util.Form = u.f = new function() {
 							if(media.variant.match("^" + filelist.field.input.name.replace(/\[\]$/, "") + "(\-|$)")) {
 								for(k = 0; k < old_files.length; k++) {
 									old_file = old_files[k];
-									if(u.cv(old_file, "media_id") == media.id) {
+									if(old_file.getAttribute("data-media_id") === media.id) {
 										delete mediae[j];
 									}
 								}
@@ -2558,29 +3041,66 @@ Util.Form = u.f = new function() {
 									new_file = new_files[k];
 									if(u.text(new_file) == media.name || u.text(new_file)+".zip" == media.name) {
 										new_file.innerHTML = media.name;
+										u.f.removeFileFromFileInput(filelist.field.input, media.name);
 										u.rc(new_file, "new");
-										u.ac(new_file, "uploaded media_id:"+media.id+" variant:"+media.variant+" format:"+media.format+" width:"+media.width+" height:"+media.height);
+										u.ac(new_file, "uploaded");
+										new_file.setAttribute("data-medie-id", media.id);
+										new_file.setAttribute("data-variant", media.variant);
+										new_file.setAttribute("data-format", media.format);
+										new_file.setAttribute("data-width", media.width);
+										new_file.setAttribute("data-height", media.height);
+										new_file.setAttribute("data-description", media.description);
+										new_file.setAttribute("data-created_at", media.created_at);
 										delete mediae[j];
 									}
 								}
 							}
 						}
 					}
+					var remaining_new_files = u.qsa("li.new", filelist);
+					if(!remaining_new_files.length) {
+						u.rc(filelist.field, "has_new_files");
+					}
 				}
 				filelist.field.uploaded_files = u.qsa("li.uploaded", filelist);
+			}
+		}
+	}
+	this.removeFileFromFileInput = function(input, file_name) {
+		var datatransfer = new DataTransfer();
+		var i, file;
+		var files = Array.from(input.files);
+		for(i = 0; i < files.length; i++) {
+			file = files[i];
+			if(file_name !== file.name) {
+				datatransfer.items.add(file);
+			}
+		}
+		input.files = datatransfer.files;
+	}
+	this.updateFormAfterResponse = function(form, response) {
+		this.updateFilelistStatus(form, response);
+		var input;
+		for(input in form.inputs) {
+			if(form.inputs[input].field && form.inputs[input].field.type === "files") {
+				this.updateFilePreview(form.inputs[input].field);
 			}
 		}
 	}
 	this._mouseenter = function(event) {
 		u.ac(this.field, "hover");
 		u.ac(this, "hover");
-		u.as(this.field, "zIndex", this._form._hover_z_index);
+		if(!this.is_focused) {
+			u.as(this.field, "zIndex", this._form._hover_z_index);
+		}
 		u.f.positionHint(this.field);
 	}
 	this._mouseleave = function(event) {
 		u.rc(this.field, "hover");
 		u.rc(this, "hover");
-		u.as(this.field, "zIndex", this.field._base_z_index);
+		if(!this.is_focused) {
+			u.as(this.field, "zIndex", this.field._base_z_index);
+		}
 		u.f.positionHint(this.field);
 	}
 	this._focus = function(event) {
@@ -2697,8 +3217,26 @@ Util.Form = u.f = new function() {
 		}
 		u.ce(action);
 		if(!action.clicked) {
+			if(action.confirm) {
+				action.restore = function() {
+					u.rc(this, "confirm");
+					this.wait_for_confirm = false;
+					this.value = this.confirm_default_value;
+				}
+			}
 			action.clicked = function(event) {
 				if(!u.hc(this, "disabled")) {
+					if(this.confirm && !this.wait_for_confirm) {
+						this.wait_for_confirm = true;
+						u.ac(this, "confirm");
+						this.confirm_default_value = this.value;
+						this.value = this.confirm;
+						this.t_confirm = u.t.setTimer(this, this.restore, 3000);
+						return;
+					}
+					else if(this.confirm && this.t_confirm) {
+						u.t.resetTimer(this.t_confirm);
+					}
 					if(this.type && this.type.match(/submit/i)) {
 						this._form._submit_button = this;
 						this._form._submit_input = false;
@@ -2730,7 +3268,10 @@ Util.Form = u.f = new function() {
 			action._form.actions[action_name] = action;
 		}
 		if(obj(u.k) && u.hc(action, "key:[a-z0-9]+")) {
-			u.k.addKey(action, u.cv(action, "key"));
+			u.k.addKey(action._form, u.cv(action, "key"), {
+				"callback": action.clicked.bind(action),
+				"focused": true
+			});
 		}
 		u.e.addEvent(action, "focus", this._button_focus);
 		u.e.addEvent(action, "blur", this._button_blur);
@@ -3068,7 +3609,7 @@ Util.Form = u.f = new function() {
 				if(pattern) {
 					pattern = pattern.split(",");
 				}
-				var i, files = Array.prototype.slice.call(u.qsa("li:not(.label)", iN.field.filelist));
+				var i, files = Array.prototype.slice.call(u.qsa("li:not(.label,.preview)", iN.field.filelist));
 				var min_width = Number(iN.getAttribute("data-min-width"));
 				var min_height = Number(iN.getAttribute("data-min-height"));
 				var allowed_sizes = iN.getAttribute("data-allowed-sizes");
@@ -3085,15 +3626,15 @@ Util.Form = u.f = new function() {
 				if(
 					(files.length >= min && files.length <= max)
 					&&
-					(!pattern || files.every(function(node) {return pattern.indexOf("."+u.cv(node, "format")) !== -1}))
+					(!pattern || files.every(function(node) {return pattern.indexOf("."+node.getAttribute("data-format")) !== -1}))
 					&&
-					(!min_width || files.every(function(node) {return u.cv(node, "width") >= min_width}))
+					(!min_width || files.every(function(node) {return node.getAttribute("data-width") >= min_width}))
 					&&
-					(!min_height || files.every(function(node) {return u.cv(node, "height") >= min_height}))
+					(!min_height || files.every(function(node) {return node.getAttribute("data-height") >= min_height}))
 					&&
-					(!allowed_sizes || files.every(function(node) {return allowed_sizes.indexOf(u.cv(node, "width")+"x"+u.cv(node, "height")) !== -1}))
+					(!allowed_sizes || files.every(function(node) {return allowed_sizes.indexOf(node.getAttribute("data-width")+"x"+node.getAttribute("data-height")) !== -1}))
 					&&
-					(!allowed_proportions || files.every(function(node) {return allowed_proportions.indexOf(u.round(Number(u.cv(node, "width"))/Number(u.cv(node, "height")), 4)) !== -1}))
+					(!allowed_proportions || files.every(function(node) {return allowed_proportions.indexOf(u.round(Number(node.getAttribute("data-width"))/Number(node.getAttribute("data-height")), 4)) !== -1}))
 				) {
 					this.inputIsCorrect(iN);
 				}
@@ -3180,7 +3721,7 @@ Util.Form = u.f = new function() {
 		var textareas = u.qsa("textarea", _form)
 		for(i = 0; i < inputs.length; i++) {
 			input = inputs[i];
-			if(!u.hc(input, ignore_inputs)) {
+			if(!u.hc(input, ignore_inputs) && input.form === _form) {
 				if((input.type == "checkbox" || input.type == "radio") && input.checked) {
 					if(fun(input.val)) {
 						params.append(input.name, input.val());
@@ -3219,7 +3760,7 @@ Util.Form = u.f = new function() {
 		}
 		for(i = 0; i < selects.length; i++) {
 			select = selects[i];
-			if(!u.hc(select, ignore_inputs)) {
+			if(!u.hc(select, ignore_inputs) && select.form === _form) {
 				if(fun(select.val)) {
 					params.append(select.name, select.val());
 				}
@@ -3230,7 +3771,7 @@ Util.Form = u.f = new function() {
 		}
 		for(i = 0; i < textareas.length; i++) {
 			textarea = textareas[i];
-			if(!u.hc(textarea, ignore_inputs)) {
+			if(!u.hc(textarea, ignore_inputs) && textarea.form === _form) {
 				if(fun(textarea.val)) {
 					params.append(textarea.name, textarea.val());
 				}
@@ -3297,12 +3838,16 @@ u.f.addField = function(node, _options) {
 	var field_label = "Label";
 	var field_type = "string";
 	var field_value = "";
-	var field_options = [];
+	var field_input_options = [];
 	var field_checked = false;
 	var field_class = "";
 	var field_id = "";
 	var field_max = false;
 	var field_min = false;
+	var field_allowed_formats = false;
+	var field_file_delete = false;
+	var field_file_update = false;
+	var field_is_poster = false
 	var field_disabled = false;
 	var field_readonly = false;
 	var field_required = false;
@@ -3313,22 +3858,26 @@ u.f.addField = function(node, _options) {
 		var _argument;
 		for(_argument in _options) {
 			switch(_argument) {
-				case "name"					: field_name			= _options[_argument]; break;
-				case "label"				: field_label			= _options[_argument]; break;
-				case "type"					: field_type			= _options[_argument]; break;
-				case "value"				: field_value			= _options[_argument]; break;
-				case "options"				: field_options			= _options[_argument]; break;
-				case "checked"				: field_checked			= _options[_argument]; break;
-				case "class"				: field_class			= _options[_argument]; break;
-				case "id"					: field_id				= _options[_argument]; break;
-				case "max"					: field_max				= _options[_argument]; break;
-				case "min"					: field_min				= _options[_argument]; break;
-				case "disabled"				: field_disabled		= _options[_argument]; break;
-				case "readonly"				: field_readonly		= _options[_argument]; break;
-				case "required"				: field_required		= _options[_argument]; break;
-				case "pattern"				: field_pattern			= _options[_argument]; break;
-				case "error_message"		: field_error_message	= _options[_argument]; break;
-				case "hint_message"			: field_hint_message	= _options[_argument]; break;
+				case "name"					: field_name				= _options[_argument]; break;
+				case "label"				: field_label				= _options[_argument]; break;
+				case "type"					: field_type				= _options[_argument]; break;
+				case "value"				: field_value				= _options[_argument]; break;
+				case "options"				: field_input_options		= _options[_argument]; break;
+				case "checked"				: field_checked				= _options[_argument]; break;
+				case "class"				: field_class				= _options[_argument]; break;
+				case "id"					: field_id					= _options[_argument]; break;
+				case "max"					: field_max					= _options[_argument]; break;
+				case "min"					: field_min					= _options[_argument]; break;
+				case "allowed_formats"		: field_allowed_formats		= _options[_argument]; break;
+				case "file_delete"			: field_file_delete			= _options[_argument]; break;
+				case "file_update"			: field_file_update			= _options[_argument]; break;
+				case "is_poster"			: field_is_poster			= _options[_argument]; break;
+				case "disabled"				: field_disabled			= _options[_argument]; break;
+				case "readonly"				: field_readonly			= _options[_argument]; break;
+				case "required"				: field_required			= _options[_argument]; break;
+				case "pattern"				: field_pattern				= _options[_argument]; break;
+				case "error_message"		: field_error_message		= _options[_argument]; break;
+				case "hint_message"			: field_hint_message		= _options[_argument]; break;
 			}
 		}
 	}
@@ -3345,10 +3894,24 @@ u.f.addField = function(node, _options) {
 	field_class += field_required ? (!field_class.match(/(^| )required( |$)/) ? " required" : "") : "";
 	field_class += field_min ? (!field_class.match(/(^| )min:[0-9]+( |$)/) ? " min:"+field_min : "") : "";
 	field_class += field_max ? (!field_class.match(/(^| )max:[0-9]+( |$)/) ? " max:"+field_max : "") : "";
-	if (field_type == "hidden") {
+	field_class += field_type === "files" && field_max && field_max !== 1 ? " multiple" : "";
+	if(field_type == "hidden") {
 		return u.ae(node, "input", {"type":"hidden", "name":field_name, "value":field_value, "id":field_id});
 	}
-	var field = u.ae(node, "div", {"class":"field "+field_type+" "+field_class});
+	var field_options = {};
+	if(field_type === "files") {
+		if(field_file_delete) {
+			field_options["data-file-delete"] = field_file_delete;
+		}
+		if(field_file_update) {
+			field_options["data-file-update"] = field_file_update;
+		}
+		if(field_is_poster) {
+			field_options["data-is-poster"] = field_is_poster;
+		}
+	}
+	field_options["class"] = "field "+field_type+" "+field_class;
+	var field = u.ae(node, "div", field_options);
 	var attributes = {};
 	if(field_type == "string") {
 		field_max = field_max ? field_max : 255;
@@ -3382,9 +3945,24 @@ u.f.addField = function(node, _options) {
 		u.ae(field, "label", {"for":field_id, "html":field_label});
 		u.ae(field, "input", u.f.verifyAttributes(attributes));
 	}
-	else if(field_type == "number" || field_type == "integer" || field_type == "date" || field_type == "datetime") {
+	else if(field_type == "number" || field_type == "integer" || field_type == "date") {
 		attributes = {
 			"type":field_type, 
+			"id":field_id, 
+			"value":field_value, 
+			"name":field_name, 
+			"max":field_max, 
+			"min":field_min,
+			"pattern":field_pattern,
+			"readonly":field_readonly,
+			"disabled":field_disabled
+		};
+		u.ae(field, "label", {"for":field_id, "html":field_label});
+		u.ae(field, "input", u.f.verifyAttributes(attributes));
+	}
+	else if(field_type == "datetime") {
+		attributes = {
+			"type":field_type+"-local", 
 			"id":field_id, 
 			"value":field_value, 
 			"name":field_name, 
@@ -3432,10 +4010,10 @@ u.f.addField = function(node, _options) {
 		};
 		u.ae(field, "label", {"for":field_id, "html":field_label});
 		var select = u.ae(field, "select", u.f.verifyAttributes(attributes));
-		if(field_options) {
+		if(field_input_options) {
 			var i, option;
-			for(i = 0; i < field_options.length; i++) {
-				option = field_options[i];
+			for(i = 0; i < field_input_options.length; i++) {
+				option = field_input_options[i];
 				if(option.value == field_value) {
 					u.ae(select, "option", {"value":option.value, "html":option.text, "selected":"selected"});
 				}
@@ -3447,10 +4025,10 @@ u.f.addField = function(node, _options) {
 	}
 	else if(field_type == "radiobuttons") {
 		u.ae(field, "label", {"html":field_label});
-		if(field_options) {
+		if(field_input_options) {
 			var i, option;
-			for(i = 0; i < field_options.length; i++) {
-				option = field_options[i];
+			for(i = 0; i < field_input_options.length; i++) {
+				option = field_input_options[i];
 				var div = u.ae(field, "div", {"class":"item"});
 				if(option.value == field_value) {
 					u.ae(div, "input", {"value":option.value, "id":field_id+"-"+i, "type":"radio", "name":field_name, "checked":"checked"});
@@ -3464,8 +4042,42 @@ u.f.addField = function(node, _options) {
 		}
 	}
 	else if(field_type == "files") {
+		attributes = {
+			"id":field_id, 
+			"name":field_name, 
+			"type":"file",
+			"accept":field_allowed_formats ? "."+field_allowed_formats.replace(/,/, ",.") : false,
+			"multiple":field_max && field_max === 1 ? false : true,
+		};
 		u.ae(field, "label", {"for":field_id, "html":field_label});
-		u.ae(field, "input", {"id":field_id, "name":field_name, "type":"file"});
+		u.ae(field, "input", u.f.verifyAttributes(attributes));
+		var file, options;
+		var ul = u.ae(field, "ul", {"class": "filelist"});
+		if(field_value) {
+			for(i = 0; i < field_value.length; i++) {
+				file = field_value[i];
+				options = {
+					"class": "uploaded", 
+					"html": file["name"],
+					"data-id": file.id,
+					"data-name": file.name,
+					"data-description": file.description,
+					"data-variant": file.variant,
+					"data-format": file.format,
+					"data-width": file.width,
+					"data-height": file.height,
+				};
+				u.ae(ul, "li", options);
+			}
+		}
+	}
+	else if(field_type == "output") {
+		attributes = {
+			"id":field_id,
+			"html": field_value,
+		};
+		u.ae(field, "label", {"html":field_label});
+		u.ae(field, "p", u.f.verifyAttributes(attributes));
 	}
 	else {
 		u.bug("input type not implemented")
@@ -3524,10 +4136,32 @@ u.f.addAction = function(node, _options) {
 }
 Util.Form.customLabelStyle["inject"] = function(iN) {
 	if(!iN.type || !iN.type.match(/file|radio|checkbox/)) {
+		iN.updateDefaultState = function() {
+			if(this.is_focused || this.val() !== "") {
+				u.rc(this, "default");
+				if(this.field.virtual_input) {
+					u.rc(this.field.virtual_input, "default");
+				}
+				if(this.val() === "" && !this.type.match(/date|datetime|select/)) {
+					this.val("");
+				}
+			}
+			else {
+				if(this.val() === "") {
+					u.ac(this, "default");
+					if(obj(this.field.virtual_input)) {
+						u.ac(this.field.virtual_input, "default");
+					}
+					if(!this.type.match(/date|datetime|select/)) {
+						this.val(this.default_value);
+					}
+				}
+			}
+		}
 		iN.default_value = u.text(iN.label);
-		u.e.addEvent(iN, "focus", u.f._changed_state);
-		u.e.addEvent(iN, "blur", u.f._changed_state);
-		u.e.addEvent(iN, "change", u.f._changed_state);
+		u.e.addEvent(iN, "focus", iN.updateDefaultState);
+		u.e.addEvent(iN, "blur", iN.updateDefaultState);
+		u.e.addEvent(iN, "change", iN.updateDefaultState);
 		if(iN.type.match(/number|integer|password/)) {
 			iN.pseudolabel = u.ae(iN.parentNode, "span", {"class":"pseudolabel", "html":iN.default_value});
 			iN.pseudolabel.iN = iN;
@@ -3539,32 +4173,7 @@ Util.Form.customLabelStyle["inject"] = function(iN) {
 				this.iN.focus();
 			}
 		}
-		u.f.updateDefaultState(iN);
-	}
-}
-u.f._changed_state = function() {
-	u.f.updateDefaultState(this);
-}
-u.f.updateDefaultState = function(iN) {
-	if(iN.is_focused || iN.val() !== "") {
-		u.rc(iN, "default");
-		if(iN.field.virtual_input) {
-			u.rc(iN.field.virtual_input, "default");
-		}
-		if(iN.val() === "" && !iN.type.match(/date|datetime/)) {
-			iN.val("");
-		}
-	}
-	else {
-		if(iN.val() === "") {
-			u.ac(iN, "default");
-			if(obj(iN.field.virtual_input)) {
-				u.ac(iN.field.virtual_input, "default");
-			}
-			if(!iN.type.match(/date|datetime/)) {
-				iN.val(iN.default_value);
-			}
-		}
+		iN.updateDefaultState(iN);
 	}
 }
 Util.Form.customInit["html"] = function(field) {
@@ -3581,7 +4190,9 @@ Util.Form.customInit["html"] = function(field) {
 			}
 			u.f.validate(this);
 		}
-		return (this.value != this.default_value && u.text(this.field._viewer)) ? this.value : "";
+		var value_tester = document.createElement("div");
+		value_tester.innerHTML = this.value.trim();
+		return (this.value != this.default_value && u.text(value_tester)) ? this.value : "";
 	}
 	field.input.val = field._html_value;
 	u.f.textEditor(field);
@@ -3590,12 +4201,14 @@ Util.Form.customValidate["html"] = function(iN) {
 	min = Number(u.cv(iN.field, "min"));
 	max = Number(u.cv(iN.field, "max"));
 	min = min ? min : 1;
-	max = max ? max : 10000000;
+	max = max ? max : 1000000000;
 	pattern = iN.getAttribute("pattern");
+	var value_tester = document.createElement("div");
+	value_tester.innerHTML = iN.val();
 	if(
-		u.text(iN.field._viewer) &&
-		u.text(iN.field._viewer).length >= min && 
-		u.text(iN.field._viewer).length <= max && 
+		u.text(value_tester) &&
+		u.text(value_tester).length >= min && 
+		u.text(value_tester).length <= max && 
 		(!pattern || iN.val().match("^"+pattern+"$"))
 	) {
 		u.f.inputIsCorrect(iN);
@@ -3605,19 +4218,20 @@ Util.Form.customValidate["html"] = function(iN) {
 	}
 }
 Util.Form.customHintPosition["html"] = function(field) {
-	var input_middle = field._editor.offsetTop + (field._editor.offsetHeight / 2);
+	var input_middle = field.editor.offsetTop + (field.editor.offsetHeight / 2);
 	var help_top = input_middle - field.help.offsetHeight / 2;
 	u.ass(field.help, {
 		"top": help_top + "px"
 	});
 }
 u.f.textEditor = function(field) {
-	field.text_support = "h1,h2,h3,h4,h5,h6,p";
+	field.text_support = "h1,h2,h3,h4,h5,h6,p,label";
 	field.code_support = "code";
 	field.list_support = "ul,ol";
 	field.media_support = "png,jpg,mp4";
 	field.ext_video_support = "youtube,vimeo";
 	field.file_support = "download"; 
+	field.button_support = "button";
 	field.allowed_tags = u.cv(field, "tags");
 	if(!field.allowed_tags) {
 		u.bug("allowed_tags not specified")
@@ -3640,46 +4254,57 @@ u.f.textEditor = function(field) {
 	field.filterAllowedTags("ext_video");
 	field.filterAllowedTags("file");
 	field.filterAllowedTags("code");
+	field.filterAllowedTags("button");
 	field.file_add_action = field.getAttribute("data-file-add");
 	field.file_delete_action = field.getAttribute("data-file-delete");
-	field.media_add_action = field.getAttribute("data-media-add");
-	field.media_delete_action = field.getAttribute("data-media-delete");
-	field.item_id;
-	var item_id_match = field._form.action.match(/\/([0-9]+)(\/|$)/);
-	if(item_id_match) {
-		field.item_id = item_id_match[1];
-	}
-	field._viewer = u.ae(field, "div", {"class":"viewer"});
-	field.insertBefore(field._viewer, field.help)
-	field._viewer.field = field;
-	field._editor = u.ae(field, "div", {"class":"editor"});
-	field.insertBefore(field._editor, field.help)
-	field._editor.field = field;
+	field.file_update_metadata_action = field.getAttribute("data-file-update-metadata");
+	field.file_media_info_action = field.getAttribute("data-file-media-info");
+	field._item_id = field._form._item_id;
+	field.viewer = u.ae(field, "div", {"class":"viewer"});
+	field.insertBefore(field.viewer, field.help)
+	field.viewer.field = field;
+	field.editor = u.ae(field, "div", {"class":"editor"});
+	field.insertBefore(field.editor, field.help)
+	field.editor.field = field;
+	field.selection_options = {};
+	field.inline_options = {};
 	if(!fun(u.f.fixFieldHTML)) {
-		u.ae(field._editor, field.indicator);
+		u.ae(field.editor, field.indicator);
 	}
-	field._editor.picked = function() {
+	field.editor.picked = function() {
 		u.ac(this, "reordering");
 	}
-	field._editor.dropped = function() {
+	field.editor.dropped = function(node) {
 		u.rc(this, "reordering");
 		this.field.update();
+		this.field.returnFocus(node);
 	}
-	field.addRawHTMLButton = function() {
-		this.bn_show_raw = u.ae(this.input.label, "span", {"html":"(RAW HTML)"});
+	field.addViewHTMLButton = function() {
+		this.bn_show_raw = u.ae(this.input.label, "span", {"html": "View HTML", "class": "help"});
 		this.bn_show_raw.field = this;
 		u.ce(this.bn_show_raw);
 		this.bn_show_raw.clicked = function() {
 			if(u.hc(this.field.input, "show")) {
+				this.field.input.removeAttribute("readonly");
 				u.rc(this.field.input, "show");
+				this.innerHTML = "View HTML";
 			}
 			else {
+				this.field.input.setAttribute("readonly", 1);
 				u.ac(this.field.input, "show");
+				this.innerHTML = "Hide HTML";
 			}
 		}
 	}
+	field.addHelpButton = function() {
+		this.bn_help = u.ae(this.input.label, "span", {"html": "?", "class": "help"});
+		this.bn_help.field = this;
+		u.ce(this.bn_help);
+		this.bn_help.clicked = function() {
+			alert("implement help");
+		}
+	}
 	field.update = function() {
-		this.updateViewer();
 		this.updateContent();
 		if(fun(this.updated)) {
 			this.updated(this.input);
@@ -3694,146 +4319,218 @@ u.f.textEditor = function(field) {
 			this.input._form.changed(this.input);
 		}
 	}
-	field.updateViewer = function() {
-		var tags = u.qsa("div.tag", this);
-		var i, tag, j, list, li, lis, div, p, a;
-		this._viewer.innerHTML = "";
-		for(i = 0; i < tags.length; i++) {
-			tag = tags[i];
-			if(u.hc(tag, this.text_allowed.join("|"))) {
-				u.ae(this._viewer, tag._type.val(), {"html":tag._input.val()});
-			}
-			else if(u.hc(tag, this.list_allowed.join("|"))) {
-				list = u.ae(this._viewer, tag._type.val());
-				lis = u.qsa("div.li", tag);
-				for(j = 0; j < lis.length; j++) {
-					li = lis[j];
-					li = u.ae(list, tag._type.val(), {"html":li._input.val()});
-				}
-			}
-			else if(u.hc(tag, this.ext_video_allowed.join("|")) && tag._video_id) {
-				div = u.ae(this._viewer, "div", {"class":tag._type.val()+" video_id:"+tag._video_id});
-			}
-			else if(u.hc(tag, "code")) {
-				div = u.ae(this._viewer, "code", {"html":tag._input.val()});
-			}
-			else if(u.hc(tag, "file") && tag._variant) {
-				div = u.ae(this._viewer, "div", {"class":"file item_id:"+tag._item_id+" variant:"+tag._variant+" name:"+encodeURIComponent(tag._name)+" filesize:"+tag._filesize});
-				p = u.ae(div, "p");
-				a = u.ae(p, "a", {"href":"/download/"+tag._item_id+"/"+tag._variant+"/"+tag._name, "html":tag._input.val()});
-			}
-			else if(u.hc(tag, "media") && tag._variant) {
-				div = u.ae(this._viewer, "div", {"class":"media item_id:"+tag._item_id+" variant:"+tag._variant+" name:"+encodeURIComponent(tag._name)+" filesize:"+tag._filesize + " format:"+tag._format});
-				p = u.ae(div, "p");
-				a = u.ae(p, "a", {"href":"/images/"+tag._item_id+"/"+tag._variant+"/480x."+tag._format, "html":tag._input.val()});
-			}
-		}
-	}
 	field.updateContent = function() {
 		var tags = u.qsa("div.tag", this);
 		this.input.val("");
 		var i, node, tag, type, value, j, html = "";
+		var list_started = false;
+		var button_list_started = false;
 		for(i = 0; i < tags.length; i++) {
 			tag = tags[i];
-			if(u.hc(tag, this.text_allowed.join("|"))) {
-				type = tag._type.val();
-				html += '<'+type + (tag._classname ? (' class="'+tag._classname+'"') : '')+'>'+tag._input.val()+'</'+type+'>'+"\n";
+			if(tag.type === "text") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				html += '<'+type + (tag._classname ? (' class="'+tag._classname+'"') : '')+'>'+value+'</'+type+'>'+"\n";
 			}
-			else if(u.hc(tag, this.list_allowed.join("|"))) {
-				type = tag._type.val();
-				html += "<"+type+(tag._classname ? (' class="'+tag._classname+'"') : '')+">\n";
-				lis = u.qsa("div.li", tag);
-				for(j = 0; j < lis.length; j++) {
-					li = lis[j];
-					html += "\t<li>"+li._input.val()+"</li>\n";
+			else if(tag.type === "li") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				if(!list_started) {
+					html += "<"+type+">\n";
+					list_started = type;
 				}
-				html += "</"+type+">\n";
+				html += "\t<li"+(tag._classname ? (' class="'+tag._classname+'"') : '')+">"+value+"</li>\n";
+				if(i === tags.length-1 || tags[i+1].type !== "li" || tags[i+1].type_selector.val() !== list_started) {
+					html += "</"+type+">\n";
+					list_started = false;
+				}
 			}
-			else if(u.hc(tag, this.ext_video_allowed.join("|")) && tag._video_id) {
-				html += '<div class="'+tag._type.val()+' video_id:'+tag._video_id+'"></div>\n';
+			else if(tag.type === "ext_video") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				html += '<div class="'+type+" ext_video"+(tag._classname ? " "+tag._classname : "")+'">\n';
+				if(value.video_url) {
+					html += '\t<ul class="metadata" data-item-id="'+this._item_id+'" data-variant="'+(value.variant ? value.variant : "")+'" data-poster-format="'+(value.poster_format ? value.poster_format : "")+'" itemprop="video" itemscope itemtype="http://schema.org/VideoObject">\n';
+					html += '\t\t<li itemprop="contentUrl">'+value.video_url+'</li>\n';
+					if(value.variant && value.poster_format) {
+						html += '\t\t<li itemprop="thumbnailUrl">/images/'+this._item_id+'/'+value.variant+'/1200x.'+value.poster_format+'</li>\n';
+					}
+					if(value.poster_width && value.poster_format) {
+						html += '\t\t<li itemprop="width">'+value.poster_width+'</li>\n';
+					}
+					if(value.poster_height && value.poster_format) {
+						html += '\t\t<li itemprop="height">'+value.poster_height+'</li>\n';
+					}
+					if(value.file_name) {
+						html += '\t\t<li itemprop="name">'+value.file_name+'</li>\n';
+					}
+					if(value.file_description) {
+						html += '\t\t<li itemprop="description">'+value.file_description+'</li>\n';
+					}
+					html += '\t\t<li itemprop="uploadDate">'+value.created_at+'</li>\n';
+					html += '\t</ul>\n';
+				}
+				html += '</div>\n';
 			}
-			else if(u.hc(tag, "code")) {
-				html += '<code'+(tag._classname ? (' class="'+tag._classname+'"') : '')+'>'+tag._input.val()+'</code>'+"\n";
+			else if(tag.type === "code") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				html += '<code'+(tag._classname ? (' class="'+tag._classname+'"') : '')+'>'+value+'</code>'+"\n";
 			}
-			else if(u.hc(tag, "media") && tag._variant) {
-				html += '<div class="media item_id:'+tag._item_id+' variant:'+tag._variant+' name:'+encodeURIComponent(tag._name)+' filesize:'+tag._filesize+' format:'+tag._format+' width:'+tag._width+' height:'+tag._height+'">'+"\n";
-				html += '\t<p><a href="/images/'+tag._item_id+'/'+tag._variant+'/480x.'+tag._format+'">'+tag._input.val()+"</a></p>";
-				html += "</div>\n";
+			else if(tag.type === "media") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				var media_type = "";
+				if(value.variant && value.format) {
+					media_type = value.format.match(/^(mov|mp4|ogv|3gp)$/i) ? "video" : "image";
+				}
+				html += '<div class="'+type+(tag._classname ? " "+tag._classname : "")+(media_type ? " "+media_type : "")+'">\n';
+				if(media_type) {
+					html += '\t<ul class="metadata" data-item-id="'+this._item_id+'" data-variant="'+value.variant+'" data-format="'+value.format+'" data-poster="'+(value.poster ? value.poster : "")+'" itemprop="'+media_type+'" itemscope itemtype="http://schema.org/'+media_type.replace(/^([a-z])/, function(a){return a.toUpperCase()})+'Object">\n';
+					html += '\t\t<li itemprop="contentUrl">/'+media_type+"s/"+this._item_id+"/"+value.variant+'/1200x.'+value.format+'</li>\n';
+					if(value.poster && media_type === "video") {
+						html += '\t\t<li itemprop="thumbnailUrl">/images/'+this._item_id+'/'+value.variant+'/1200x.'+value.poster+'</li>\n';
+					}
+					else if(media_type === "image") {
+						html += '\t\t<li itemprop="thumbnailUrl">/images/'+this._item_id+'/'+value.variant+'/1200x.'+value.format+'</li>\n';
+					}
+					if(value.width) {
+						html += '\t\t<li itemprop="width">'+value.width+'</li>\n';
+					}
+					if(value.height) {
+						html += '\t\t<li itemprop="height">'+value.height+'</li>\n';
+					}
+					if(value.file_name) {
+						html += '\t\t<li itemprop="name">'+value.file_name+'</li>\n';
+					}
+					if(value.file_description) {
+						html += '\t\t<li itemprop="description">'+value.file_description+'</li>\n';
+					}
+					html += '\t\t<li itemprop="uploadDate">'+value.created_at+'</li>\n';
+					html += '\t</ul>\n';
+				}
+				html += '</div>\n';
 			}
-			else if(u.hc(tag, "file") && tag._variant) {
-				html += '<div class="file item_id:'+tag._item_id+' variant:'+tag._variant+' name:'+encodeURIComponent(tag._name)+' filesize:'+tag._filesize+'">'+"\n";
-				html += '\t<p><a href="/download/'+tag._item_id+'/'+tag._variant+'/'+tag._name+'">'+tag._input.val()+"</a></p>";
-				html += "</div>\n";
+			else if(tag.type === "file") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				html += '<div class="'+type+(tag._classname ? " "+tag._classname : "")+'">\n';
+				if(value.url && value.url && value.file_name) {
+					html += '\t<p><a href="'+value.url+'">'+value.file_name+'</a></p>\n';
+					html += '\t<ul class="metadata" data-item-id="'+this._item_id+'" data-variant="'+value.variant+'" data-format="'+value.format+'" itemprop="associatedMedia" itemscope itemtype="http://schema.org/MediaObject">\n';
+					html += '\t\t<li itemprop="contentUrl">'+value.url+'</li>\n';
+					if(value.file_name) {
+						html += '\t\t<li itemprop="name">'+value.file_name+'</li>\n';
+					}
+					if(value.file_description) {
+						html += '\t\t<li itemprop="description">'+value.file_description+'</li>\n';
+					}
+					if(value.filesize) {
+						html += '\t\t<li itemprop="contentSize">'+value.filesize+'</li>\n';
+					}
+					html += '\t\t<li itemprop="uploadDate">'+value.created_at+'</li>\n';
+					html += '\t</ul>\n';
+				}
+				html += '</div>\n';
+			}
+			else if(tag.type === "button") {
+				type = tag.type_selector.val();
+				value = tag.virtual_input.val();
+				if(!button_list_started) {
+					html += '<ul class="actions">\n';
+					button_list_started = type;
+				}
+				html += '\t<li'+(tag._classname ? (' class="'+tag._classname+'"') : '')+'><a href="'+value.link+'">'+value.text+'</a></li>\n';
+				if(i === tags.length-1 || tags[i+1].type !== "button" || tags[i+1].type_selector.val() !== button_list_started) {
+					html += "</ul>\n";
+					button_list_started = false;
+				}
 			}
 		}
 		this.input.val(html);
 	}
-	field.createTag = function(allowed_tags, type, className) {
-		var tag = u.ae(this._editor, "div", {"class":"tag"});
+	field.createTag = function(allowed_tags, type) {
+		var tag = u.ae(this.editor, "div", {"class":"tag"});
 		tag.field = this;
 		tag._drag = u.ae(tag, "div", {"class":"drag"});
 		tag._drag.field = this;
 		tag._drag.tag = tag;
 		this.createTagSelector(tag, allowed_tags);
-		tag._type.val(type);
-		if(className) {
-			tag._classname = className;
-		}
+		tag.type_selector.val(type);
 		this.addTagOptions(tag);
 		return tag;
 	}
 	field.deleteTag = function(tag) {
 		if(u.qsa("div.tag", this).length > 1) {
-			if(u.hc(tag, "file")) {
+			if(tag.type.match(/^(file|media|ext_video)$/)) {
 				this.deleteFile(tag);
+				u.k.removeKey(tag, "e");
 			}
 			else if(u.hc(tag, "media")) {
 				this.deleteMedia(tag);
 			}
+			var prev = this.findPreviousTag(tag);
 			tag.parentNode.removeChild(tag);
-			this._editor.updateTargets();
-			this._editor.updateDraggables();
+			this.editor.updateTargets();
+			this.editor.updateDraggables();
 			this.update();
+			this._form.submit();
+			if(prev && prev.virtual_input) {
+				prev.virtual_input.focus();
+			}
 		}
 	}
 	field.classnameTag = function(tag) {
 		if(!u.hc(tag.bn_classname, "open")) {
 			var form = u.f.addForm(tag.bn_classname, {"class":"labelstyle:inject"});
+			form.tag = tag;
 			var fieldset = u.f.addFieldset(form);
-			var input_classname = u.f.addField(fieldset, {"label":"classname", "name":"classname", "error_message":"", "value":tag._classname});
-			input_classname.tag = tag;
+			u.f.addField(fieldset, {"label":"classname", "name":"classname", "error_message":"", "value":tag._classname});
+			u.f.addAction(form, {"name":"save", "value":"Save"});
 			u.ac(tag.bn_classname, "open");
 			u.ac(tag, "classname_open");
 			u.f.init(form);
-			input_classname.input.focus();
-			input_classname.input.blurred = function() {
-				this.field.tag._classname = this.val();
-				this.field.tag.bn_classname.removeChild(this._form);
-				u.rc(this.field.tag.bn_classname, "open");
-				u.rc(this.field.tag, "classname_open");
-				if(!this.field.tag.mirror) {
-					this.field.tag.mirror = u.ae(this.field.tag, "span", {"class":"classname"});
-				}
-				if(this.field.tag._classname && this.field.tag._classname != "") {
-					this.field.tag.mirror.innerHTML = this.field.tag._classname;
+			form.submitted = function() {
+				var classname = this.inputs["classname"].val();
+				this.parentNode.removeChild(this);
+				u.rc(this.tag.bn_classname, "open");
+				u.rc(this.tag, "classname_open");
+				if(classname && classname != "") {
+					this.tag.updateClassName(classname);
 				}
 				else {
-					this.field.tag.mirror.parentNode.removeChild(this.field.tag.mirror);
-					delete this.field.tag.mirror;
+					this.tag.updateClassName();
 				}
-				this.field.tag.field.update();
+				this.tag.field.update();
+				this.tag.field.returnFocus(this.tag);
 			}
+			form.inputs["classname"].blurred = function(event) {
+				this._form.submit();
+			}
+			form.inputs["classname"].focus();
 		}
 	}
 	field.createTagSelector = function(tag, allowed_tags) {
 		var i, allowed_tag;
-		tag._type = u.ae(tag, "ul", {"class":"type"});
-		tag._type.field = this;
-		tag._type.tag = tag;
-		for(i = 0; allowed_tag = allowed_tags[i]; i++) {
-			u.ae(tag._type, "li", {"html":allowed_tag, "class":allowed_tag});
+		tag.type_selector = u.ae(tag, "ul", {"class":"type"});
+		tag.type_selector.field = this;
+		tag.type_selector.tag = tag;
+		for(i = 0; i < allowed_tags.length; i++) {
+			allowed_tag = allowed_tags[i];
+			u.ae(tag.type_selector, "li", {"html":allowed_tag, "class":allowed_tag});
+			if(allowed_tags.length > 1) {
+				var key = (isNaN(allowed_tag[allowed_tag.length -1]) ? allowed_tag[0] : allowed_tag[allowed_tag.length -1]);
+				u.k.addKey(tag, key, {
+					"callback": "switchTag",
+					"focused": true,
+					"value": allowed_tag,
+				});
+			}
 		}
-		tag._type.val = function(value) {
+		tag.switchTag = function(event, value) {
+			this.type_selector.val(value);
+		}
+		tag.type_selector.val = function(value) {
 			if(value !== undefined) {
 				var i, option;
 				for(i = 0; i < this.childNodes.length; i++) {
@@ -3859,60 +4556,62 @@ u.f.textEditor = function(field) {
 			}
 		}
 		if(allowed_tags.length > 1) {
-			u.ce(tag._type);
-			tag._type.inputStarted = function(event) {
+			u.ce(tag.type_selector);
+			tag.type_selector.inputStarted = function(event) {
 				var selection = window.getSelection();
 				if(selection && selection.type && u.contains(this.tag, selection.anchorNode)) {
 					u.e.kill(event);
 				}
 			}
-			tag._type.clicked = function(event) {
-				u.t.resetTimer(this.t_autohide);
-				if(u.hc(this, "open")) {
-					u.rc(this, "open");
-					u.rc(this.tag, "focus");
-					u.ass(this.field, {
-						"zIndex": this.field._base_z_index
-					});
-					u.as(this, "top", 0);
-					if(event.target) {
-						this.val(u.text(event.target));
+			tag.type_selector.clicked = function(event) {
+				if(!this.field.inlineformatting) {
+					u.t.resetTimer(this.t_autohide);
+					if(u.hc(this, "open")) {
+						u.rc(this, "open");
+						u.rc(this.tag, "focus");
+						u.ass(this.field, {
+							"zIndex": this.field._base_z_index
+						});
+						u.as(this, "top", 0);
+						if(event.target) {
+							this.val(u.text(event.target));
+						}
+						u.e.removeEvent(this, "mouseout", this.autohide);
+						u.e.removeEvent(this, "mouseover", this.delayautohide);
+						this.field.returnFocus(this.tag);
+						this.field.update();
 					}
-					u.e.removeEvent(this, "mouseout", this.autohide);
-					u.e.removeEvent(this, "mouseover", this.delayautohide);
-					this.field.returnFocus(this.tag);
-					this.field.update();
-				}
-				else {
-					u.ac(this, "open");
-					u.ac(this.tag, "focus");
-					u.ass(this.field, {
-						"zIndex": this.field._form._focus_z_index,
-					});
-					u.as(this, "top", -(this.selected_option.offsetTop) + "px");
-					u.e.addEvent(this, "mouseout", this.autohide);
-					u.e.addEvent(this, "mouseover", this.delayautohide);
+					else {
+						u.ac(this, "open");
+						u.ac(this.tag, "focus");
+						u.ass(this.field, {
+							"zIndex": this.field._form._focus_z_index,
+						});
+						u.as(this, "top", -(this.selected_option.offsetTop) + "px");
+						u.e.addEvent(this, "mouseout", this.autohide);
+						u.e.addEvent(this, "mouseover", this.delayautohide);
+					}
 				}
 			}
-			tag._type.hide = function() {
+			tag.type_selector.hide = function() {
 				u.rc(this, "open");
 				if(!this.field.is_focused) {
 					u.rc(this.tag, "focus");
 					u.ass(this.field, {
 						"zIndex": this.field._base_z_index
 					});
-					this.field.returnFocus(this);
+					this.field.returnFocus(this.tag	);
 				}
 				u.as(this, "top", 0);
 				u.e.removeEvent(this, "mouseout", this.autohide);
 				u.e.removeEvent(this, "mouseover", this.delayautohide);
 				u.t.resetTimer(this.t_autohide);
 			}
-			tag._type.autohide = function(event) {
+			tag.type_selector.autohide = function(event) {
 				u.t.resetTimer(this.t_autohide);
 				this.t_autohide = u.t.setTimer(this, this.hide, 800);
 			}
-			tag._type.delayautohide = function(event) {
+			tag.type_selector.delayautohide = function(event) {
 				u.t.resetTimer(this.t_autohide);
 			}
 		}
@@ -3923,13 +4622,13 @@ u.f.textEditor = function(field) {
 		tag.bn_add.field = field;
 		tag.bn_add.tag = tag;
 		u.ce(tag.bn_add);
-		u.ce(tag.ul_tag_options);
-		tag.ul_tag_options.inputStarted = function(event) {
-			u.e.kill(event);
-		}
 		tag.bn_add.clicked = function(event) {
 			this.cleanupOptions = function(event) {
+				u.k.removeKey(this, "ESC");
 				if(this.field.ul_new_tag_options) {
+					u.k.removeKey(this.field.ul_new_tag_options, "UP");
+					u.k.removeKey(this.field.ul_new_tag_options, "DOWN");
+					u.k.removeKey(this.field.ul_new_tag_options, "ENTER");
 					this.field.ul_new_tag_options.parentNode.removeChild(this.field.ul_new_tag_options);
 					delete this.field.ul_new_tag_options;
 					if(this.start_event_id) {
@@ -3941,13 +4640,25 @@ u.f.textEditor = function(field) {
 			if(this.field.ul_new_tag_options) {
 				this.cleanupOptions();
 			}
+			u.k.addKey(this, "ESC", {
+				"callback": "cleanupOptions"
+			});
 			this.start_event_id = u.e.addWindowStartEvent(this, this.cleanupOptions);
-			this.field.ul_new_tag_options = u.ae(this.field._editor, "ul", {"class":"new_tag_options"});
+			this.field.ul_new_tag_options = u.ae(this.field.editor, "ul", {"class":"new_tag_options"});
 			u.ia(this.field.ul_new_tag_options, this.tag);
+			this.field.ul_new_tag_options.optionFocus = function(event) {
+				var option = event.target;
+				if(this.selected_option) {
+					u.rc(this.selected_option, "focus");
+				}
+				this.selected_option = option;
+				u.ac(this.selected_option, "focus");
+			}
 			if(this.field.text_allowed.length) {
 				this.bn_add_text = u.ae(this.field.ul_new_tag_options, "li", {"class":"text", "html":"Text ("+this.field.text_allowed.join(", ")+")"});
 				this.bn_add_text.field = this.field;
 				this.bn_add_text.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_text, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
 				u.ce(this.bn_add_text);
 				this.bn_add_text.inputStarted = function(event) {
 					u.e.kill(event);
@@ -3955,14 +4666,20 @@ u.f.textEditor = function(field) {
 				this.bn_add_text.clicked = function(event) {
 					var tag = this.field.addTextTag(this.field.text_allowed[0]);
 					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
 					this.tag.bn_add.cleanupOptions();
-					tag._input.focus();
 				}
 			}
 			if(this.field.list_allowed.length) {
 				this.bn_add_list = u.ae(this.field.ul_new_tag_options, "li", {"class":"list", "html":"List ("+this.field.list_allowed.join(", ")+")"});
 				this.bn_add_list.field = this.field;
 				this.bn_add_list.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_list, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
 				u.ce(this.bn_add_list);
 				this.bn_add_list.inputStarted = function(event) {
 					u.e.kill(event);
@@ -3970,29 +4687,20 @@ u.f.textEditor = function(field) {
 				this.bn_add_list.clicked = function(event) {
 					var tag = this.field.addListTag(this.field.list_allowed[0]);
 					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
 					this.tag.bn_add.cleanupOptions();
-					tag._input.focus();
 				}
 			}
-			if(this.field.code_allowed.length) {
-				this.bn_add_code = u.ae(this.field.ul_new_tag_options, "li", {"class":"code", "html":"Code"});
-				this.bn_add_code.field = this.field;
-				this.bn_add_code.tag = this.tag;
-				u.ce(this.bn_add_code);
-				this.bn_add_code.inputStarted = function(event) {
-					u.e.kill(event);
-				}
-				this.bn_add_code.clicked = function(event) {
-					var tag = this.field.addCodeTag(this.field.code_allowed[0]);
-					u.ia(tag, this.tag);
-					this.tag.bn_add.cleanupOptions();
-					tag._input.focus();
-				}
-			}
-			if(this.field.media_allowed.length && this.field.item_id && this.field.media_add_action && this.field.media_delete_action && !u.browser("IE", "<=9")) {
+			if(this.field.media_allowed.length && this.field._item_id && this.field.file_add_action && this.field.file_delete_action && !u.browser("IE", "<=9")) {
 				this.bn_add_media = u.ae(this.field.ul_new_tag_options, "li", {"class":"list", "html":"Media ("+this.field.media_allowed.join(", ")+")"});
 				this.bn_add_media.field = this.field;
 				this.bn_add_media.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_media, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
 				u.ce(this.bn_add_media);
 				this.bn_add_media.inputStarted = function(event) {
 					u.e.kill(event);
@@ -4000,17 +4708,65 @@ u.f.textEditor = function(field) {
 				this.bn_add_media.clicked = function(event) {
 					var tag = this.field.addMediaTag();
 					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
 					this.tag.bn_add.cleanupOptions();
-					tag._input.focus();
 				}
 			}
 			else if(this.field.media_allowed.length) {
-				u.bug("some information is missing to support media upload:\nitem_id="+this.field.item_id+"\nmedia_add_action="+this.field.media_add_action+"\nmedia_delete_action="+this.field.media_delete_action);
+				u.bug("some information is missing to support media upload:\nitem_id="+this.field._item_id+"\nmedia_add_action="+this.field.media_add_action+"\nmedia_delete_action="+this.field.media_delete_action);
+			}
+			if(this.field.button_allowed.length) {
+				this.bn_add_button = u.ae(this.field.ul_new_tag_options, "li", {"class":"button", "html":"Button"});
+				this.bn_add_button.field = this.field;
+				this.bn_add_button.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_button, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
+				u.ce(this.bn_add_button);
+				this.bn_add_button.inputStarted = function(event) {
+					u.e.kill(event);
+				}
+				this.bn_add_button.clicked = function(event) {
+					var tag = this.field.addButtonTag(this.field.button_allowed[0]);
+					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
+					this.tag.bn_add.cleanupOptions();
+				}
+			}
+			if(this.field.code_allowed.length) {
+				this.bn_add_code = u.ae(this.field.ul_new_tag_options, "li", {"class":"code", "html":"Code"});
+				this.bn_add_code.field = this.field;
+				this.bn_add_code.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_code, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
+				u.ce(this.bn_add_code);
+				this.bn_add_code.inputStarted = function(event) {
+					u.e.kill(event);
+				}
+				this.bn_add_code.clicked = function(event) {
+					var tag = this.field.addCodeTag(this.field.code_allowed[0]);
+					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
+					this.tag.bn_add.cleanupOptions();
+				}
 			}
 			if(this.field.ext_video_allowed.length) {
 				this.bn_add_ext_video = u.ae(this.field.ul_new_tag_options, "li", {"class":"video", "html":"External video ("+this.field.ext_video_allowed.join(", ")+")"});
 				this.bn_add_ext_video.field = this.field;
 				this.bn_add_ext_video.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_ext_video, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
 				u.ce(this.bn_add_ext_video);
 				this.bn_add_ext_video.inputStarted = function(event) {
 					u.e.kill(event);
@@ -4018,29 +4774,87 @@ u.f.textEditor = function(field) {
 				this.bn_add_ext_video.clicked = function(event) {
 					var tag = this.field.addExternalVideoTag(this.field.ext_video_allowed[0]);
 					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
 					this.tag.bn_add.cleanupOptions();
-					tag._input.focus();
 				}
 			}
-			if(this.field.file_allowed.length && this.field.item_id && this.field.file_add_action && this.field.file_delete_action && !u.browser("IE", "<=9")) {
+			if(this.field.file_allowed.length && this.field._item_id && this.field.file_add_action && this.field.file_delete_action && !u.browser("IE", "<=9")) {
 				this.bn_add_file = u.ae(this.field.ul_new_tag_options, "li", {"class":"file", "html":"Downloadable file"});
 				this.bn_add_file.field = this.field;
 				this.bn_add_file.tag = this.tag;
+				u.e.addOverEvent(this.bn_add_file, this.field.ul_new_tag_options.optionFocus.bind(this.field.ul_new_tag_options));
 				u.ce(this.bn_add_file);
 				this.bn_add_file.inputStarted = function(event) {
 					u.e.kill(event);
 				}
 				this.bn_add_file.clicked = function(event) {
-					var tag = this.field.addFileTag();
+					var tag = this.field.addFileTag(this.field.file_allowed[0]);
 					u.ia(tag, this.tag);
+					if(event.type === "keydown") {
+						this.field.ul_new_tag_options.handleEnterKeyUp(tag);
+					}
+					else {
+						this.field.returnFocus(tag);
+					}
 					this.tag.bn_add.cleanupOptions();
-					tag._input.focus();
 				}
 			}
 			else if(this.field.file_allowed.length) {
-				u.bug("some information is missing to support file upload:\nitem_id="+this.field.item_id+"\nfile_add_action="+this.field.file_add_action+"\nfile_delete_action="+this.field.file_delete_action);
+				u.bug("some information is missing to support file upload:\nitem_id="+this.field._item_id+"\nfile_add_action="+this.field.file_add_action+"\nfile_delete_action="+this.field.file_delete_action);
 			}
 		}
+		tag.addTagShortcut = function(event) {
+			this.bn_add.clicked(event);
+			this.field.ul_new_tag_options.setAttribute("tabindex", -1);
+			this.field.ul_new_tag_options.focus();
+			u.e.addEvent(this.field.ul_new_tag_options, "blur", this.bn_add.cleanupOptions.bind(this.bn_add));
+			this.field.ul_new_tag_options.optionFocus({"target": this.field.ul_new_tag_options.firstChild});
+			this.field.ul_new_tag_options.nextTagOption = function(event) {
+				var next = u.ns(this.selected_option) || this.firstChild;
+				this.optionFocus({"target": next});
+			}
+			this.field.ul_new_tag_options.prevTagOption = function(event) {
+				var next = u.ps(this.selected_option) || this.lastChild;
+				this.optionFocus({"target": next});
+			}
+			this.field.ul_new_tag_options.selectTagOption = function(event) {
+				this.selected_option.clicked(event);
+			}
+			this.field.ul_new_tag_options.handleEnterKeyUp = function(tag) {
+				window.temp_enter_event_tag = tag;
+				window.temp_enter_event_handler = function(event) {
+					u.e.removeEvent(document, "keyup", window.temp_enter_event_handler);
+					window.temp_enter_event_tag.virtual_input.focus();
+					delete window.temp_enter_event_handler;
+					delete window.temp_enter_event_tag;
+				}
+				u.e.addEvent(document, "keyup", window.temp_enter_event_handler)
+			}
+			u.k.addKey(this.field.ul_new_tag_options, "UP", {
+				"focused": true,
+				"metakey": false,
+				"callback": "prevTagOption"
+			});
+			u.k.addKey(this.field.ul_new_tag_options, "DOWN", {
+				"focused": true,
+				"metakey": false,
+				"callback": "nextTagOption"
+			});
+			u.k.addKey(this.field.ul_new_tag_options, "ENTER", {
+				"focused": true,
+				"metakey": false,
+				"callback": "selectTagOption"
+			});
+		}
+		u.k.addKey(tag, "+", {
+			"focused": true,
+			"callback": "addTagShortcut"
+		});
 		tag.bn_remove = u.ae(tag.ul_tag_options, "li", {"class":"remove"});
 		tag.bn_remove.field = this;
 		tag.bn_remove.tag = tag;
@@ -4049,314 +4863,999 @@ u.f.textEditor = function(field) {
 			this.field.deleteTag(this.tag);
 		}
 		tag.bn_classname = u.ae(tag.ul_tag_options, "li", {"class":"classname"});
-		u.ae(tag.bn_classname, "span", {"html":"CSS"});
+		tag.bn_classname.default_text = "CSS classname";
+		tag.bn_classname.span = u.ae(tag.bn_classname, "span", {"html": tag.bn_classname.default_text});
+		tag.updateClassName = function(classname) {
+			if(classname) {
+				this._classname = classname;
+				this.bn_classname.span.innerHTML = classname;
+				u.ac(this.bn_classname, "modified");
+			}
+			else {
+				this._classname = "";
+				this.bn_classname.span.innerHTML = this.bn_classname.default_text
+				u.rc(this.bn_classname, "modified");
+			}
+		}
 		tag.bn_classname.field = this;
 		tag.bn_classname.tag = tag;
 		u.ce(tag.bn_classname);
-		tag.bn_classname.clicked = function() {
+		tag.bn_classname.clicked = function(event) {
 			this.field.classnameTag(this.tag);
 		}
-		if(tag._classname) {
-			if(!tag.mirror) {
-				tag.mirror = u.ae(tag, "span", {"class":"classname", "html":tag._classname});
+	}
+	field.tagMetadataOverlay = function(tag, title, _options) {
+		var width = 600;
+		var height = 500;
+		if(obj(_options)) {
+			var _argument;
+			for(_argument in _options) {
+				switch(_argument) {
+					case "width"               : width                = _options[_argument]; break;
+					case "height"              : height               = _options[_argument]; break;
+				}
 			}
+		}
+		var overlay = u.overlay({
+			"title": title,
+			"width": width,
+			"height": height,
+			"esc": true
+		});
+		overlay.tag = tag;
+		overlay.closed = function(event) {
+			this.tag.field.returnFocus(this.tag);
+			this.tag.field.update();
+		}
+		return overlay;
+	}
+	field.addEditMetadataButton = function(tag) {
+		u.ac(tag, "edit_overlay");
+		tag.bn_edit = u.ae(tag.virtual_input, "span", {"class":"edit"});
+		tag.bn_edit.tag = tag;
+		u.ce(tag.bn_edit);
+		tag.bn_edit.clicked = function(event) {
+			this.tag.editMetadata(this.tag);
+		}
+		u.k.addKey(tag, "e", {
+			"callback": tag.bn_edit.clicked.bind(tag.bn_edit),
+			"focused": true,
+		});
+		if(tag.virtual_input && tag.type.match(/ext_video|button/)) {
+			u.ce(tag.virtual_input);
+			tag.virtual_input.clicked = function(event) {
+				this.tag.editMetadata(this.tag);
+			}
+		}
+	}
+	field.deleteFile = function(tag) {
+		var existing_values = tag.virtual_input.val();
+		if(existing_values && existing_values.variant) {
+			var form_data = new FormData();
+			form_data.append("item_id", this._item_id);
+			form_data.append("file_variant", existing_values.variant);
+			form_data.append("csrf-token", this._form.inputs["csrf-token"].val());
+			tag.response = function(response) {
+				page.notify(response);
+				if(response.cms_status && response.cms_status == "success") {
+				}
+			}
+			u.request(tag, this.file_delete_action, {
+				"method":"post", 
+				"data":form_data
+			});
 		}
 	}
 	field.addExternalVideoTag = function(type, node) {
 		var tag = this.createTag(this.ext_video_allowed, type);
-		tag._input = u.ae(tag, "div", {"class":"text", "contentEditable":true});
-		tag._input.tag = tag;
-		tag._input.field = this;
-		if(node) {
-			tag._video_id = u.cv(node, "video_id");
-			tag._input.innerHTML = tag._video_id;
-		}
-		tag._input.val = function(value) {
-			if(value !== undefined) {
-				this.innerHTML = value;
-			}
-			return this.innerHTML;
-		}
-		u.e.addEvent(tag._input, "keydown", tag.field._changing_content);
-		u.e.addEvent(tag._input, "keyup", this._changed_ext_video_content);
-		u.e.addEndEvent(tag._input, this._changed_ext_video_content);
-		u.e.addEvent(tag._input, "focus", tag.field._focused_content);
-		u.e.addEvent(tag._input, "blur", tag.field._blurred_content);
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
-		return tag;
-	}
-	field._changed_ext_video_content = function(event) {
-		if(this.val() && !this.val().replace(/<br>/, "")) {
-			this.val("");
-		}
-		this.tag._video_id = this.val();
-		this.tag.field.update();
-	}
-	field.addMediaTag = function(node) {
-		var tag = this.createTag(["media"], "media");
-		tag._input = u.ae(tag, "div", {"class":"text"});
-		tag._input.tag = tag;
-		tag._input.field = this;
-		tag._input._form = this._form;
-		if(node) {
-			tag._name = u.cv(node, "name");
-			tag._item_id = u.cv(node, "item_id");
-			tag._filesize = u.cv(node, "filesize");
-			tag._format = u.cv(node, "format");
-			tag._variant = u.cv(node, "variant");
-			tag._width = u.cv(node, "width");
-			tag._height = u.cv(node, "height");
-			tag._input.contentEditable = true;
-			tag._input.innerHTML = u.qs("a", node).innerHTML;
-			if(tag._format.match(/gif|png|jpg|svg|avif|webp/)) {
-				tag._image = u.ie(tag, "img");
-				tag._image.src = "/images/"+tag._item_id+"/"+tag._variant+"/400x."+tag._format;
-			}
-			else if(tag._format.match(/mp4|mov/)) {
-				tag._image = u.ie(tag, "video");
-				tag._image.src = "/videos/"+tag._item_id+"/"+tag._variant+"/400x."+tag._format;
-			}
-			tag._input.val = function(value) {
-				if(value !== undefined) {
-					this.innerHTML = value;
-				}
-				return this.innerHTML;
-			}
-			u.e.addEvent(tag._input, "keydown", tag.field._changing_content);
-			u.e.addEvent(tag._input, "keyup", this._changed_media_content);
-			u.e.addEndEvent(tag._input, this._changed_media_content);
-			u.e.addEvent(tag._input, "focus", tag.field._focused_content);
-			u.e.addEvent(tag._input, "blur", tag.field._blurred_content);
-			u.ac(tag, "done");
-		}
-		else {
-			tag._text = tag._input;
-			tag._text.tag = tag;
-			tag._text.field = this;
-			tag._label = u.ae(tag._text, "label", {"html":"Drag media here"});
-			tag._input = u.ae(tag._text, "input", {"type":"file", "name":"htmleditor_media[]"});
-			tag._input.tag = tag;
-			tag._input.field = this;
-			tag._input._form = this._form;
-			tag._input.val = function(value) {return false;}
-			u.e.addEvent(tag._input, "change", this._media_updated);
-			u.e.addEvent(tag._input, "focus", this._focused_content);
-			u.e.addEvent(tag._input, "blur", this._blurred_content);
-			if(u.e.event_pref == "mouse") {
-				u.e.addEvent(tag._input, "mouseenter", u.f._mouseenter);
-				u.e.addEvent(tag._input, "mouseleave", u.f._mouseleave);
-			}
-		}
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
-		return tag;
-	}
-	field.deleteMedia = function(tag) {
-		var form_data = new FormData();
-		form_data.append("csrf-token", this._form.inputs["csrf-token"].val());
-		tag.response = function(response) {
-			page.notify(response);
-			if(response.cms_status && response.cms_status == "success") {
-				this.field.update();
-			}
-		}
-		u.request(tag, this.file_delete_action+"/"+tag._item_id+"/"+tag._variant, {"method":"post", "data":form_data});
-	}
-	field._media_updated = function(event) {
-		var form_data = new FormData();
-		form_data.append(this.name, this.files[0], this.value);
-		form_data.append("csrf-token", this._form.inputs["csrf-token"].val());
-		form_data.append("input-name", this.tag.field.input.name);
-		this.response = function(response) {
-			page.notify(response);
-			if(response.cms_status && response.cms_status == "success") {
-				this.parentNode.removeChild(this.tag._label);
-				this.parentNode.removeChild(this);
-				this.tag._input = this.tag._text;
-				this.tag._variant = response.cms_object["variant"];
-				this.tag._filesize = response.cms_object["filesize"]
-				this.tag._format = response.cms_object["format"]
-				this.tag._width = response.cms_object["width"]
-				this.tag._height = response.cms_object["height"]
-				this.tag._name = response.cms_object["name"]
-				this.tag._item_id = response.cms_object["item_id"]
-				this.tag._input.contentEditable = true;
-				if(this.tag._format.match(/gif|png|jpg|svg|avif|webp/)) {
-					this.tag._image = u.ie(this.tag, "img");
-					this.tag._image.src = "/images/"+this.tag._item_id+"/"+this.tag._variant+"/400x."+this.tag._format;
-				}
-				else if(this.tag._format.match(/mp4|mov/)) {
-					this.tag._image = u.ie(this.tag, "video");
-					this.tag._image.src = "/videos/"+this.tag._item_id+"/"+this.tag._variant+"/400x."+this.tag._format;
-				}
-				this.tag._input.innerHTML = this.tag._name + " ("+ u.round((this.tag._filesize/1000), 2) +"Kb)";
-				this.tag._input.val = function(value) {
-					if(value !== undefined) {
-						this.innerHTML = value;
-					}
-					return this.innerHTML;
-				}
-				u.e.addEvent(this.tag._input, "keydown", this.tag.field._changing_content);
-				u.e.addEvent(this.tag._input, "keyup", this.tag.field._changed_media_content);
-				u.e.addEndEvent(this.tag._input, this.tag.field._changed_media_content);
-				u.e.addEvent(this.tag._input, "focus", this.tag.field._focused_content);
-				u.e.addEvent(this.tag._input, "blur", this.tag.field._blurred_content);
+		tag.type = "ext_video";
+		u.ac(tag, tag.type);
+		tag.default_label = "Click to add button properties";
+		tag.virtual_input = u.ae(tag, "div", {"class":"text", "tabindex": 0});
+		tag.virtual_input.span_value = u.ae(tag.virtual_input, "span", {"class":"value", "html": tag.default_label});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.virtual_input.input_list = [
+			"video_url", 
+			"poster_format", 
+			"variant", 
+			"poster_width", 
+			"poster_height", 
+			"file_name", 
+			"file_description", 
+			"created_at"
+		];
+		tag.virtual_input.values = {};
+		tag.editMetadata = this.externalVideoMetadata.bind(this);
+		this.addEditMetadataButton(tag);
+		tag.virtual_input.updateView = function() {
+			if(this.values.video_url) {
+				this.span_value.innerHTML = this.values.video_url;
 				u.ac(this.tag, "done");
-				this.tag.field.update();
-				this.tag.field._form.submit();
+			}
+			else {
+				this.span_value.innerHTML = this.tag.default_label;
+				u.rc(this.tag, "done");
+			}
+			if(this.values.poster_format && this.values.variant) {
+				u.ac(this.tag, "previewing");
+				var image_src = "/images/"+this.field._item_id+"/"+this.values.variant+"/"+this.tag.virtual_input.offsetWidth+"x."+this.values.poster_format;
+				u.ass(this.tag, {
+					"height": ((this.tag.virtual_input.offsetWidth / this.values.poster_width) * this.values.poster_height) + "px",
+				});
+				u.ass(this.tag.virtual_input, {
+					"backgroundImage": "url("+image_src+"?"+u.randomString(4)+")"
+				});
+			}
+			else {
+				u.rc(this.tag, "previewing");
+				u.ass(this.tag, {
+					"height": "unset",
+				});
+				u.ass(this.tag.virtual_input, {
+					"backgroundImage": "unset"
+				});
 			}
 		}
-		u.request(this, this.field.media_add_action+"/"+this.field.item_id, {"method":"post", "data":form_data});
-	}
-	field._changed_media_content = function(event) {
-		if(this.val() && !this.val().replace(/<br>/, "")) {
-			this.val("");
-		}
-		this.field.update();
-	}
-	field.addFileTag = function(node) {
-		var tag = this.createTag(["file"], "file");
-		tag._input = u.ae(tag, "div", {"class":"text"});
-		tag._input.tag = tag;
-		tag._input.field = this;
-		tag._input._form = this._form;
-		if(node) {
-			tag._input.contentEditable = true;
-			tag._variant = u.cv(node, "variant");
-			tag._name = u.cv(node, "name");
-			tag._item_id = u.cv(node, "item_id");
-			tag._filesize = u.cv(node, "filesize");
-			tag._input.innerHTML = u.qs("a", node).innerHTML;
-			tag._input.val = function(value) {
-				if(value !== undefined) {
-					this.innerHTML = value;
-				}
-				return this.innerHTML;
-			}
-			u.e.addEvent(tag._input, "keydown", tag.field._changing_content);
-			u.e.addEvent(tag._input, "keyup", this._changed_file_content);
-			u.e.addEndEvent(tag._input, this._changed_file_content);
-			u.e.addEvent(tag._input, "focus", tag.field._focused_content);
-			u.e.addEvent(tag._input, "blur", tag.field._blurred_content);
-			u.ac(tag, "done");
-		}
-		else {
-			tag._text = tag._input;
-			tag._text.tag = tag;
-			tag._text.field = this;
-			tag._label = u.ae(tag._text, "label", {"html":"Drag file here"});
-			tag._input = u.ae(tag._text, "input", {"type":"file", "name":"htmleditor_file[]"});
-			tag._input.tag = tag;
-			tag._input.field = this;
-			tag._input._form = this._form;
-			tag._input.val = function(value) {return false;}
-			u.e.addEvent(tag._input, "change", this._file_updated);
-			u.e.addEvent(tag._input, "focus", this._focused_content);
-			u.e.addEvent(tag._input, "blur", this._blurred_content);
-			if(u.e.event_pref == "mouse") {
-				u.e.addEvent(tag._input, "mouseenter", u.f._mouseenter);
-				u.e.addEvent(tag._input, "mouseleave", u.f._mouseleave);
-			}
-		}
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
-		return tag;
-	}
-	field.deleteFile = function(tag) {
-		var form_data = new FormData();
-		form_data.append("csrf-token", this._form.inputs["csrf-token"].val());
-		tag.response = function(response) {
-			page.notify(response);
-			if(response.cms_status && response.cms_status == "success") {
-				this.field.update();
-			}
-		}
-		u.request(tag, this.file_delete_action+"/"+tag._item_id+"/"+tag._variant, {"method":"post", "data":form_data});
-	}
-	field._file_updated = function(event) {
-		var form_data = new FormData();
-		form_data.append(this.name, this.files[0], this.value);
-		form_data.append("csrf-token", this._form.inputs["csrf-token"].val());
-		form_data.append("input-name", this.tag.field.input.name);
-		this.response = function(response) {
-			page.notify(response);
-			if(response.cms_status && response.cms_status == "success") {
-				this.parentNode.removeChild(this.tag._label);
-				this.parentNode.removeChild(this);
-				this.tag._variant = response.cms_object["variant"];
-				this.tag._filesize = response.cms_object["filesize"]
-				this.tag._name = response.cms_object["name"]
-				this.tag._item_id = response.cms_object["item_id"]
-				this.tag._text.contentEditable = true;
-				this.tag._text.innerHTML = this.tag._name + " ("+ u.round((this.tag._filesize/1000), 2) +"Kb)";
-				this.tag._input = this.tag._text;
-				this.tag._input.val = function(value) {
-					if(value !== undefined) {
-						this.innerHTML = value;
+		tag.virtual_input.val = function(value_object) {
+			if(value_object !== undefined && obj(value_object)) {
+				for(input in value_object) {
+					if(this.input_list.includes(input)) {
+						this.values[input] = value_object[input];
 					}
-					return this.innerHTML;
 				}
-				u.e.addEvent(this.tag._input, "keydown", this.tag.field._changing_content);
-				u.e.addEvent(this.tag._input, "keyup", this.tag.field._changed_file_content);
-				u.e.addEvent(this.tag._input, "mouseup", this.tag.field._changed_file_content);
-				u.e.addEvent(this.tag._input, "focus", this.tag.field._focused_content);
-				u.e.addEvent(this.tag._input, "blur", this.tag.field._blurred_content);
-				u.ac(this.tag, "done");
-				this.tag.field.update();
-				this.tag.field._form.submit();
+				this.updateView();
+			}
+			return {
+				"video_url": this.values.video_url, 
+				"poster_format": this.values.poster_format,
+				"variant": this.values.variant,
+				"poster_width": this.values.poster_width,
+				"poster_height": this.values.poster_height,
+				"file_name": this.values.file_name,
+				"file_description": this.values.file_description,
+				"created_at": this.values.created_at,
+			};
+		}
+		if(node) {
+			var meta_list = u.qs("ul.metadata", node);
+			if(meta_list) {
+				u.rc(node, "ext_video");
+				if(node.className !== type) {
+					var classname = node.className.replace(type, "").trim();
+					tag.updateClassName(classname);
+				}
+				var meta_video = u.qs("li[itemprop=contentUrl]", meta_list);
+				var meta_name = u.qs("li[itemprop=name]", meta_list);
+				var meta_description = u.qs("li[itemprop=description]", meta_list);
+				var meta_created_at = u.qs("li[itemprop=uploadDate]", meta_list);
+				var meta_poster = u.qs("li[itemprop=thumbnailUrl]", meta_list);
+				var meta_width = u.qs("li[itemprop=width]", meta_list);
+				var meta_height = u.qs("li[itemprop=height]", meta_list);
+				var video_url = meta_video ? meta_video.innerHTML.trim() : "";
+				var file_name = meta_name ? meta_name.innerHTML.trim() : "";
+				var file_description = meta_description ? meta_description.innerHTML.trim() : "";
+				var created_at = meta_created_at ? meta_created_at.innerHTML.trim() : u.date("Y-m-d H:i:s");
+				var poster_width = meta_width ? meta_width.innerHTML.trim() : "";
+				var poster_height = meta_height ? meta_height.innerHTML.trim() : "";
+				var variant = meta_list ? (meta_list.getAttribute("data-variant") || "") : "";
+				var poster_format = meta_list ? (meta_list.getAttribute("data-poster-format") || "") : "";
+				tag.virtual_input.val({
+					"video_url": video_url,
+					"poster_format": poster_format,
+					"variant": variant,
+					"poster_width": poster_width,
+					"poster_height": poster_height,
+					"file_name": file_name,
+					"file_description": file_description,
+					"created_at": created_at,
+				});
+			}
+			else {
+				var video_url;
+				var video_id = u.cv(node, "video_id");
+				if(video_id) {
+					if(u.hc(node, "youtube")) {
+						video_url = "https://www.youtube.com/watch?v="+video_id;
+					}
+					else if(u.hc(node, "vimeo")) {
+						video_url = "https://vimeo.com/"+video_id;
+					}
+				}
+				if(video_url) {
+					tag.virtual_input.val({
+						"video_url": video_url,
+						"created_at": u.date("Y-m-d H:i:s")
+					});
+				}
 			}
 		}
-		u.request(this, this.field.file_add_action+"/"+this.field.item_id, {"method":"post", "data":form_data});
-	}
-	field._changed_file_content = function(event) {
-		if(this.val() && !this.val().replace(/<br>/, "")) {
-			this.val("");
-		}
-		this.field.update();
-	}
-	field.addCodeTag = function(type, value, className) {
-		var tag = this.createTag(this.code_allowed, type, className);
-		tag._input = u.ae(tag, "div", {"class":"text", "contentEditable":true});
-		tag._input.tag = tag;
-		tag._input.field = this;
-		tag._input._form = this._form;
-		tag._input.val = function(value) {
-			if(value !== undefined) {
-				this.innerHTML = value;
-			}
-			return this.innerHTML;
-		}
-		tag._input.val(u.stringOr(value));
-		u.e.addEvent(tag._input, "keydown", this._changing_code_content);
-		u.e.addEvent(tag._input, "keyup", this._code_updated);
-		u.e.addStartEvent(tag._input, this._code_selection_started);
-		u.e.addEvent(tag._input, "focus", this._focused_content);
-		u.e.addEvent(tag._input, "blur", this._blurred_content);
+		u.e.addEvent(tag.virtual_input, "keydown", this._changing_content);
+		u.e.addEvent(tag.virtual_input, "keyup", this._ext_video_changed);
+		u.e.addEvent(tag.virtual_input, "focus", tag.field._focused_content);
+		u.e.addEvent(tag.virtual_input, "blur", tag.field._blurred_content);
 		if(u.e.event_pref == "mouse") {
-			u.e.addEvent(tag._input, "mouseenter", u.f._mouseenter);
-			u.e.addEvent(tag._input, "mouseleave", u.f._mouseleave);
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
 		}
-		u.e.addEvent(tag._input, "paste", this._pasted_content);
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
+		return tag;
+	}
+	field.externalVideoMetadata = function(tag) {
+		tag.overlay = this.tagMetadataOverlay(tag, "External video");
+		var values = tag.virtual_input.val();
+		var form = u.f.addForm(tag.overlay.div_content);
+		form.tag = tag;
+		form.setAttribute("data-item_id", tag.field._item_id);
+		u.f.addField(form, {
+			"name": "csrf-token",
+			"type": "hidden",
+			"value": tag.field._form.inputs["csrf-token"].val(),
+		});
+		var fieldset = u.f.addFieldset(form);
+		u.f.addField(fieldset, {
+			"name": "video_url",
+			"type": "string",
+			"required": true,
+			"pattern": "http[s]?\:\/\/[a-zA-Z0-9]+[^$]+",
+			"label": "Video URL",
+			"value": values.video_url,
+			"hint_message": "Enter the full link to the video",
+			"error_message": "External Video URL must start with https:// or http:// and be a valid link to the video",
+		});
+		var poster_object = values.poster_format ? [{
+			"name": "Poster", 
+			"variant": values.variant,
+			"format": values.poster_format,
+			"width": values.poster_width,
+			"height": values.poster_height,
+		}] : false;
+		u.f.addField(fieldset, {
+			"name": "file_poster[0]",
+			"type": "files",
+			"allowed_formats": "jpg,png",
+			"label": "Poster image in same dimensions as the external video",
+			"value": poster_object,
+			"max": 1,
+			"file_delete": this.getAttribute("data-file-delete"),
+			"is_poster": true,
+		});
+		u.f.addField(fieldset, {
+			"name": "file_name",
+			"type": "string",
+			"label": "Video name / title",
+			"required": true,
+			"value": values.file_name,
+			"hint_message": "Enter the name or title of the video. This will be provided to search engines for better indexing",
+		});
+		u.f.addField(fieldset, {
+			"name": "created_at",
+			"type": "datetime",
+			"label": "Created date and time",
+			"value": (values.created_at || u.date("Y-m-d H:i:s")),
+			"hint_message": "When was the video created. This will be provided to search engines for better indexing",
+		});
+		u.f.addField(fieldset, {
+			"name": "file_description",
+			"type": "text",
+			"label": "Description",
+			"value": values.file_description,
+			"hint_message": "Enter a meaningful description for the video. This will be provided to search engines for better indexing",
+		});
+		u.f.addAction(form, {
+			"name": "update",
+			"value": "Update",
+			"class": "button primary",
+		});
+		u.f.init(form);
+		form.inputs["file_poster[0]"].fileDeleted = function(file) {
+			u.bug("file was delete", file);
+			this._form.tag.virtual_input.val({
+				"poster_format": "",
+			});
+		}
+		u.k.addKey(form, "s", {
+			"callback":"submit",
+			"focused":true
+		});
+		form.inputs["video_url"].focus();
+		form.submitted = function(iN) {
+			var submitted_values = this.getData({"format":"object"});
+			var existing_values = this.tag.virtual_input.val();
+			u.ac(this, "submitting");
+			this.tag.virtual_input.val(submitted_values);
+			var form_data = this.getData();
+			form_data.append("item_id", this.tag.field._item_id);
+			if(existing_values.variant) {
+				form_data.append("file_variant", existing_values.variant);
+			}
+			else {
+				form_data.append("new_variant", "HTMLEDITOR-"+this.tag.field.input.name+"-"+this.tag.type+"-"+u.randomString(8));
+			}
+			form_data.append("type", this.tag.type);
+			this.response = function(response) {
+				page.notify(response);
+				u.rc(this, "submitting");
+				if(response.cms_status && response.cms_status == "success") {
+					this.tag.virtual_input.val({
+						"variant": response.cms_object.variant,
+						"poster_format": (response.cms_object.poster ? response.cms_object.poster : ""),
+						"poster_width": response.cms_object.width,
+						"poster_height": response.cms_object.height,
+						"created_at": response.cms_object.created_at,
+					});
+					this.tag.field.update();
+					this.tag.field._form.submit();
+				}
+				this.tag.overlay.close();
+			}
+			u.request(this, this.tag.field.file_update_metadata_action, {
+				"method":"post",
+				"data":form_data
+			});
+		}
+	}
+	field._ext_video_changed = function(event) {
+		if(event.keyCode == 13 || event.keyCode == 32) {
+			u.e.kill(event);
+			this.clicked();
+		}
+		else if(event.keyCode == 8) {
+			if(this.is_deletable) {
+				u.e.kill(event);
+				this.field.deleteTag(this.tag);
+			}
+			else {
+				this.is_deletable = true;
+			}
+		}
+		else {
+			this.is_deletable = false;
+		}
+		this.field.update();
+	}
+	field.addMediaTag = function(type, node) {
+		var tag = this.createTag(["media"], "media");
+		tag.type = "media";
+		tag.default_label = "Drop file here";
+		tag.virtual_input = u.ae(tag, "div", {"class":"text"});
+		tag.virtual_input.span_value = u.ae(tag.virtual_input, "span", {"class":"value", "html": tag.default_label});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.file_input = u.ae(tag.virtual_input, "input", {"type":"file", "name":"htmleditor_media"});
+		tag.file_input.tag = tag;
+		tag.file_input.field = this;
+		tag.virtual_input.input_list = [
+			"file_name", 
+			"file_description", 
+			"filesize", 
+			"created_at",
+			"width",
+			"height",
+			"variant",
+			"format",
+			"poster"
+		];
+		tag.virtual_input.values = {};
+		tag.editMetadata = this.mediaMetadata.bind(this);
+		this.addEditMetadataButton(tag);
+		tag.virtual_input.updateView = function() {
+			if(this.values.file_name) {
+				this.span_value.innerHTML = this.values.file_name;
+				u.ac(this.tag, "done");
+			}
+			else {
+				this.span_value.innerHTML = this.tag.default_label;
+				u.rc(this.tag, "done");
+			}
+			u.rc(this, "preview_(image|video)");
+			if(this.player) {
+				this.player.parentNode.removeChild(this.player);
+				delete this.player;
+			}
+			if(this.ul_controls) {
+				this.ul_controls.parentNode.removeChild(this.ul_controls);
+				delete this.ul_controls;
+			}
+			u.ass(this.tag, {
+				"height": "auto",
+			});
+			u.ass(this.tag.virtual_input, {
+				"backgroundImage": "unset",
+			});
+			if(this.values.format && this.values.variant && this.values.width && this.values.height) {
+				if(this.values.format.match(/^(mov|mp4|ogv|3gp)$/i)) {
+					u.ac(this.tag, "previewing");
+					u.ac(this, "preview_video");
+					var video_src = "/videos/"+this.field._item_id+"/"+this.values.variant+"/1000x."+this.values.format;
+					this.player = u.videoPlayer({"muted":true, "loop":true, "preload":"metadata"});
+					this.player.media.setAttribute("tabindex", -1);
+					this.player.preview = this;
+					u.ae(this, this.player);
+					u.ac(this, "loading-preview");
+					this.player.loadedmetadata = function(event) {
+						u.rc(this.preview, "loading-preview");
+					}
+					this.player.load(video_src+"?"+u.randomString(4));
+					if(this.values.poster) {
+						var poster_src = "/images/"+this.field._item_id+"/"+this.values.variant+"/1000x."+this.values.poster;
+						this.player.media.poster = poster_src;
+					}
+					this.controls_parent = this;
+					u.f.addMediaPlayerControls(this.player);
+					u.ass(this.tag, {
+						"height": ((this.tag.virtual_input.offsetWidth / this.values.width) * this.values.height) + "px",
+					});
+				}
+				else if(this.values.format.match(/^(jpg|png|gif)$/i)) {
+					u.ac(this.tag, "previewing");
+					u.ac(this, "preview_image");
+					var image_src = "/images/"+this.field._item_id+"/"+this.values.variant+"/1000x."+this.values.format;
+					u.ass(this.tag, {
+						"height": ((this.tag.virtual_input.offsetWidth / this.values.width) * this.values.height) + "px",
+					});
+					u.ass(this.tag.virtual_input, {
+						"backgroundImage": "url("+image_src+"?"+u.randomString(4)+")"
+					});
+				}
+			}
+		}
+		tag.virtual_input.val = function(value_object) {
+			if(value_object !== undefined && obj(value_object)) {
+				for(input in value_object) {
+					if(this.input_list.includes(input)) {
+						this.values[input] = value_object[input];
+					}
+				}
+				this.updateView();
+			}
+			return {
+				"file_name": this.values.file_name, 
+				"file_description": this.values.file_description,
+				"created_at": this.values.created_at,
+				"width": this.values.width,
+				"height": this.values.height,
+				"variant": this.values.variant,
+				"format": this.values.format,
+				"poster": this.values.poster,
+			};
+		}
+		if(node) {
+			var meta_list = u.qs("ul.metadata", node);
+			if(meta_list) {
+				var media_type = u.hc(node, "image") ? "image" : "video";
+				u.rc(node, media_type);
+				if(node.className !== type) {
+					var classname = node.className.replace(type, "").trim();
+					tag.updateClassName(classname);
+				}
+				var meta_name = u.qs("li[itemprop=name]", meta_list);
+				var meta_description = u.qs("li[itemprop=description]", meta_list);
+				var meta_width = u.qs("li[itemprop=width]", meta_list);
+				var meta_height = u.qs("li[itemprop=height]", meta_list);
+				var meta_created_at = u.qs("li[itemprop=uploadDate]", meta_list);
+				var file_name = meta_name ? meta_name.innerHTML.trim() : "";
+				var file_description = meta_description ? meta_description.innerHTML.trim() : "";
+				var width = meta_width ? meta_width.innerHTML.trim() : "";
+				var height = meta_height ? meta_height.innerHTML.trim() : "";
+				var created_at = meta_created_at ? meta_created_at.innerHTML.trim() : u.date("Y-m-d H:i:s");
+				var variant = meta_list ? (meta_list.getAttribute("data-variant") || "") : "";
+				var format = meta_list ? (meta_list.getAttribute("data-format") || "") : "";
+				var poster = meta_list ? (meta_list.getAttribute("data-poster") || "") : "";
+				tag.virtual_input.val({
+					"file_name": file_name,
+					"file_description": file_description,
+					"width": width,
+					"height": height,
+					"created_at": created_at,
+					"variant": variant,
+					"format": format,
+					"poster": poster,
+				});
+			}
+			else {
+				var variant = u.cv(node, "variant");
+				if(variant) {
+					var data = new FormData();
+					data.append("item_id", this._item_id);
+					data.append("file_variant", variant);
+					data.append("csrf-token", this._form.inputs["csrf-token"].val());
+					tag.response = function(response) {
+						if(response && response.cms_object) {
+							tag.virtual_input.val({
+								"url": "/download/"+response.cms_object.item_id+"/"+response.cms_object.variant+"/"+response.cms_object.name,
+								"file_name": response.cms_object.name,
+								"file_description": response.cms_object.description,
+								"width": response.cms_object.width,
+								"height": response.cms_object.height,
+								"created_at": response.cms_object.created_at,
+								"variant": response.cms_object.variant,
+								"format": response.cms_object.format,
+								"poster": response.cms_object.poster,
+							});
+						}
+						else {
+							tag.virtual_input.val({
+								"url": false,
+								"file_name": false,
+								"file_description": false,
+								"width": false,
+								"height": false,
+								"created_at": false,
+								"variant": false,
+								"format": false,
+								"poster": false,
+							});
+						}
+					}
+					u.request(tag, this.file_media_info_action, {
+						"method": "post",
+						"data": data,
+					});
+				}
+			}
+		}
+		u.e.addEvent(tag.file_input, "change", this._media_changed);
+		u.e.addEvent(tag.file_input, "focus", tag.field._focused_content);
+		u.e.addEvent(tag.file_input, "blur", tag.field._blurred_content);
+		if(u.e.event_support != "touch") {
+			u.e.addEvent(tag.file_input, "dragenter", tag.field._focused_content);
+			u.e.addEvent(tag.file_input, "dragleave", tag.field._blurred_content);
+			u.e.addEvent(tag.file_input, "drop", tag.field._blurred_content);
+		}
+		if(u.e.event_pref == "mouse") {
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
+		}
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
+		return tag;
+	}
+	field.mediaMetadata = function(tag) {
+		tag.overlay = this.tagMetadataOverlay(tag, "Media");
+		var values = tag.virtual_input.val();
+		u.bug("mediaMetadata", tag, values);
+		var form = u.f.addForm(tag.overlay.div_content);
+		form.tag = tag;
+		form.setAttribute("data-item_id", tag.field._item_id);
+		u.f.addField(form, {
+			"name": "csrf-token",
+			"type": "hidden",
+			"value": tag.field._form.inputs["csrf-token"].val(),
+		});
+		var media_type = "image";
+		if(values.format.match(/^(mov|mp4|ogv|3gp)$/i)) {
+			media_type = "video";
+		}
+		var fieldset = u.f.addFieldset(form);
+		if(media_type === "video") {
+			var poster_object = values.poster ? [{
+				"name": "Poster", 
+				"variant": values.variant,
+				"format": values.poster,
+				"width": values.width,
+				"height": values.height,
+			}] : false;
+			u.f.addField(fieldset, {
+				"name": "file_poster[0]",
+				"type": "files",
+				"allowed_formats": "jpg,png",
+				"label": "Poster image in same dimensions as video",
+				"value": poster_object,
+				"max": 1,
+				"file_delete": this.getAttribute("data-file-delete"),
+				"is_poster": true,
+			});
+		}
+		u.f.addField(fieldset, {
+			"name": "file_name",
+			"type": "string",
+			"label": "Video name / title",
+			"required": true,
+			"value": values.file_name,
+			"hint_message": "Enter the name or title of the media. This will be provided to search engines for better indexing",
+		});
+		u.f.addField(fieldset, {
+			"name": "created_at",
+			"type": "datetime",
+			"label": "Created date and time",
+			"value": (values.created_at || u.date("Y-m-d H:i:s")),
+			"hint_message": "When was the media created. This will be provided to search engines for better indexing",
+		});
+		u.f.addField(fieldset, {
+			"name": "file_description",
+			"type": "text",
+			"label": "Description",
+			"value": values.file_description,
+			"hint_message": "Enter a meaningful description for the media. This will be provided to search engines for better indexing",
+		});
+		u.f.addAction(form, {
+			"name": "update",
+			"value": "Update",
+			"class": "button primary",
+		});
+		u.f.init(form);
+		u.k.addKey(form, "s", {
+			"callback":"submit",
+			"focused":true
+		});
+		if(media_type === "video") {
+			form.inputs["file_poster[0]"].fileDeleted = function(file) {
+				u.bug("file was delete", file);
+				this._form.tag.virtual_input.val({
+					"poster_format": "",
+				});
+			}
+			form.inputs["file_poster[0]"].focus();
+		}
+		else {
+			form.inputs["file_name"].focus();
+		}
+		form.submitted = function(iN) {
+			var submitted_values = this.getData({"format":"object"});
+			var existing_values = this.tag.virtual_input.val();
+			u.ac(this, "submitting");
+			this.tag.virtual_input.val(submitted_values);
+			var form_data = this.getData();
+			form_data.append("item_id", this.tag.field._item_id);
+			form_data.append("file_variant", existing_values.variant);
+			form_data.append("type", this.tag.type);
+			this.response = function(response) {
+				page.notify(response);
+				u.rc(this, "submitting");
+				if(response.cms_status && response.cms_status == "success") {
+					this.tag.virtual_input.val({
+						"poster": (response.cms_object.poster ? response.cms_object.poster : ""),
+					});
+					this.tag.field.update();
+					this.tag.field._form.submit();
+				}
+				this.tag.overlay.close();
+			}
+			u.request(this, this.tag.field.file_update_metadata_action, {
+				"method":"post",
+				"data":form_data
+			});
+		}
+	}
+	field._media_changed = function(event) {
+		var form_data = new FormData();
+		form_data.append(this.name+"[0]", this.files[0], this.value);
+		form_data.append("csrf-token", this.field._form.inputs["csrf-token"].val());
+		form_data.append("item_id", this.field._item_id);
+		form_data.append("type", this.tag.type);
+		form_data.append("input_name", this.name);
+		form_data.append("new_variant", "HTMLEDITOR-"+this.field.input.name+"-"+this.tag.type+"-"+u.randomString(8));
+		this.response = function(response) {
+			page.notify(response);
+			if(response.cms_status && response.cms_status == "success" && response.cms_object.length === 1) {
+				this.field.deleteFile(this.tag);
+				this.tag.virtual_input.val({
+					"url": "/download/"+response.cms_object[0].item_id+"/"+response.cms_object[0].variant+"/"+response.cms_object[0].name,
+					"file_name": response.cms_object[0].name,
+					"file_description": response.cms_object[0].description,
+					"filesize": response.cms_object[0].filesize,
+					"width": response.cms_object[0].width,
+					"height": response.cms_object[0].height,
+					"created_at": response.cms_object[0].created_at,
+					"variant": response.cms_object[0].variant,
+					"format": response.cms_object[0].format,
+				});
+				this.tag.field.update();
+				this.tag.field._form.submit();
+				this.tag.file_input.focus();
+			}
+		}
+		u.request(this, this.field.file_add_action, {
+			"method":"post", 
+			"data":form_data
+		});
+	}
+	field.addFileTag = function(type, node) {
+		var tag = this.createTag(["file"], "file");
+		tag.type = "file";
+		tag.default_label = "Drop file here";
+		tag.virtual_input = u.ae(tag, "div", {"class":"text"});
+		tag.virtual_input.span_value = u.ae(tag.virtual_input, "span", {"class":"value", "html": tag.default_label});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.file_input = u.ae(tag.virtual_input, "input", {"type":"file", "name":"htmleditor_file"});
+		tag.file_input.tag = tag;
+		tag.file_input.field = this;
+		tag.virtual_input.input_list = [
+			"url", 
+			"file_name", 
+			"file_description", 
+			"filesize", 
+			"created_at",
+			"variant",
+			"format"
+		];
+		tag.virtual_input.values = {};
+		tag.editMetadata = this.fileMetadata.bind(this);
+		this.addEditMetadataButton(tag);
+		tag.virtual_input.updateView = function() {
+			if(this.values.file_name) {
+				this.span_value.innerHTML = this.values.file_name;
+				u.ac(this.tag, "done");
+			}
+			else {
+				this.span_value.innerHTML = this.tag.default_label;
+				u.rc(this.tag, "done");
+			}
+		}
+		tag.virtual_input.val = function(value_object) {
+			if(value_object !== undefined && obj(value_object)) {
+				for(input in value_object) {
+					if(this.input_list.includes(input)) {
+						this.values[input] = value_object[input];
+					}
+				}
+				this.updateView();
+			}
+			return {
+				"url": this.values.url,
+				"file_name": this.values.file_name, 
+				"file_description": this.values.file_description,
+				"filesize": this.values.filesize,
+				"created_at": this.values.created_at,
+				"variant": this.values.variant,
+				"format": this.values.format,
+			};
+		}
+		if(node) {
+			if(node.className !== type) {
+				var classname = node.className.replace(type, "").trim();
+				tag.updateClassName(classname);
+			}
+			var meta_list = u.qs("ul.metadata", node);
+			if(meta_list) {
+				var meta_url = u.qs("li[itemprop=contentUrl]", meta_list);
+				var meta_name = u.qs("li[itemprop=name]", meta_list);
+				var meta_description = u.qs("li[itemprop=description]", meta_list);
+				var meta_created_at = u.qs("li[itemprop=uploadDate]", meta_list);
+				var meta_filesize = u.qs("li[itemprop=contentSize]", meta_list);
+				var url = meta_url ? meta_url.innerHTML.trim() : "";
+				var file_name = meta_name ? meta_name.innerHTML.trim() : "";
+				var file_description = meta_description ? meta_description.innerHTML.trim() : "";
+				var created_at = meta_created_at ? meta_created_at.innerHTML.trim() : u.date("Y-m-d H:i:s");
+				var filesize = meta_filesize ? meta_filesize.innerHTML.trim() : "";
+				var variant = meta_list ? (meta_list.getAttribute("data-variant") || "") : "";
+				var format = meta_list ? (meta_list.getAttribute("data-format") || "") : "";
+				tag.virtual_input.val({
+					"url": url,
+					"file_name": file_name,
+					"file_description": file_description,
+					"filesize": filesize,
+					"created_at": created_at,
+					"variant": variant,
+					"format": format,
+				});
+			}
+			else {
+				var variant = u.cv(node, "variant");
+				if(variant) {
+					var data = new FormData();
+					data.append("item_id", this._item_id);
+					data.append("file_variant", variant);
+					data.append("csrf-token", this._form.inputs["csrf-token"].val());
+					tag.response = function(response) {
+						if(response && response.cms_object) {
+							tag.virtual_input.val({
+								"url": "/download/"+response.cms_object.item_id+"/"+response.cms_object.variant+"/"+response.cms_object.name,
+								"file_name": response.cms_object.name,
+								"file_description": response.cms_object.description,
+								"filesize": response.cms_object.filesize,
+								"created_at": response.cms_object.created_at,
+								"variant": response.cms_object.variant,
+								"format": response.cms_object.format,
+							});
+						}
+						else {
+							tag.virtual_input.val({
+								"url": false,
+								"file_name": false,
+								"file_description": false,
+								"filesize": false,
+								"created_at": false,
+								"variant": false,
+								"format": false,
+							});
+						}
+					}
+					u.request(tag, this.file_media_info_action, {
+						"method": "post",
+						"data": data,
+					});
+				}
+			}
+		}
+		u.e.addEvent(tag.file_input, "change", this._file_changed);
+		u.e.addEvent(tag.file_input, "focus", tag.field._focused_content);
+		u.e.addEvent(tag.file_input, "blur", tag.field._blurred_content);
+		if(u.e.event_support != "touch") {
+			u.e.addEvent(tag.file_input, "dragenter", tag.field._focused_content);
+			u.e.addEvent(tag.file_input, "dragleave", tag.field._blurred_content);
+			u.e.addEvent(tag.file_input, "drop", tag.field._blurred_content);
+		}
+		if(u.e.event_pref == "mouse") {
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
+		}
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
+		return tag;
+	}
+	field.fileMetadata = function(tag) {
+		tag.overlay = this.tagMetadataOverlay(tag, "File");
+		var values = tag.virtual_input.val();
+		var form = u.f.addForm(tag.overlay.div_content);
+		form.tag = tag;
+		form.setAttribute("data-item_id", tag.field._item_id);
+		u.f.addField(form, {
+			"name": "csrf-token",
+			"type": "hidden",
+			"value": tag.field._form.inputs["csrf-token"].val(),
+		});
+		var fieldset = u.f.addFieldset(form);
+		u.f.addField(fieldset, {
+			"name": "file_name",
+			"type": "string",
+			"required": true,
+			"label": "File name",
+			"value": values.file_name,
+			"hint_message": "This will be the name of the file when downloaded.",
+			"error_message": "The file must have a name.",
+		});
+		u.f.addField(fieldset, {
+			"name": "file_description",
+			"type": "text",
+			"label": "Description",
+			"value": values.file_description,
+			"hint_message": "Enter a meaningful description for the file. This will be provided to search engines for better indexing.",
+		});
+		u.f.addField(fieldset, {
+			"name": "created_at",
+			"type": "datetime",
+			"label": "Created date and time",
+			"value": (values.created_at || u.date("Y-m-d H:i:s")),
+			"hint_message": "When was the file uploaded. This will be provided to search engines for better indexing.",
+		});
+		u.f.addAction(form, {
+			"name": "update",
+			"value": "Update",
+			"class": "button primary",
+		});
+		u.f.init(form);
+		u.k.addKey(form, "s", {
+			"callback":"submit",
+			"focused":true
+		});
+		form.inputs["file_name"].focus();
+		form.submitted = function(iN) {
+			var submitted_values = this.getData({"format":"object"});
+			var existing_values = this.tag.virtual_input.val();
+			u.ac(this, "submitting");
+			this.tag.virtual_input.val(submitted_values);
+			var form_data = this.getData();
+			form_data.append("item_id", this.tag.field._item_id);
+			form_data.append("file_variant", existing_values.variant);
+			form_data.append("type", this.tag.type);
+			this.response = function(response) {
+				page.notify(response);
+				u.rc(this, "submitting");
+				if(response.cms_status && response.cms_status == "success") {
+					this.tag.field.update();
+					this.tag.field._form.submit();
+				}
+				this.tag.overlay.close();
+			}
+			u.request(this, this.tag.field.file_update_metadata_action, {
+				"method":"post", 
+				"data":form_data
+			});
+		}
+	}
+	field._file_changed = function(event) {
+		var form_data = new FormData();
+		form_data.append(this.name+"[0]", this.files[0], this.value);
+		form_data.append("csrf-token", this.field._form.inputs["csrf-token"].val());
+		form_data.append("item_id", this.field._item_id);
+		form_data.append("type", this.tag.type);
+		form_data.append("input_name", this.name);
+		form_data.append("new_variant", "HTMLEDITOR-"+this.field.input.name+"-"+this.tag.type+"-"+u.randomString(8));
+		this.response = function(response) {
+			page.notify(response);
+			if(response.cms_status && response.cms_status == "success" && response.cms_object.length === 1) {
+				this.field.deleteFile(this.tag);
+				this.tag.virtual_input.val({
+					"url": "/download/"+response.cms_object[0].item_id+"/"+response.cms_object[0].variant+"/"+response.cms_object[0].name,
+					"file_name": response.cms_object[0].name,
+					"file_description": response.cms_object[0].description,
+					"filesize": response.cms_object[0].filesize,
+					"created_at": response.cms_object[0].created_at,
+					"variant": response.cms_object[0].variant,
+					"format": response.cms_object[0].format,
+				});
+				this.tag.field.update();
+				this.tag.field._form.submit();
+				this.tag.file_input.focus();
+			}
+		}
+		u.request(this, this.field.file_add_action, {
+			"method":"post", 
+			"data":form_data
+		});
+	}
+	field.addCodeTag = function(type, node) {
+		var tag = this.createTag(this.code_allowed, type);
+		tag.type = "code";
+		tag.virtual_input = u.ae(tag, "div", {"class":"text", "contentEditable":true});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.virtual_input.val = function(value) {
+			if(value !== undefined) {
+				this.innerHTML = value;
+			}
+			return this.innerHTML.replace(/<br>/, "");
+		}
+		if(node) {
+			if(node.className !== type) {
+				var classname = node.className.replace(type, "").trim();
+				tag.updateClassName(classname);
+			}
+			value = node.innerHTML;
+			if(value) {
+				tag.virtual_input.val(value);
+				this.activateInlineFormatting(tag.virtual_input, tag);
+			}
+		}
+		u.e.addEvent(tag.virtual_input, "keydown", this._changing_code);
+		u.e.addEvent(tag.virtual_input, "keyup", this._code_changed);
+		u.e.addStartEvent(tag.virtual_input, this._code_selection_started);
+		u.e.addEvent(tag.virtual_input, "focus", this._focused_content);
+		u.e.addEvent(tag.virtual_input, "blur", this._blurred_content);
+		if(u.e.event_pref == "mouse") {
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
+		}
+		u.e.addEvent(tag.virtual_input, "blur", this._code_changed);
+		u.e.addEvent(tag.virtual_input, "paste", this._pasted_content);
 		tag.addNew = function() {
-			this.field.addTextItem(this.field.text_allowed[0]);
+			var new_tag = this.field.addTextTag(this.field.text_allowed[0]);
+			u.insertAfter(new_tag, this);
+			new_tag.virtual_input.focus();
 		}
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
 		return tag;
 	}
 	field._code_selection_started = function(event) {
-		this._selection_event_id = u.e.addWindowEndEvent(this, this.field._code_updated);
+		this._selection_event_id = u.e.addWindowEndEvent(this, this.field._code_changed);
 	}
-	field._changing_code_content = function(event) {
-		if(event.keyCode == 13 || event.keyCode == 9) {
+	field._changing_code = function(event) {
+		if(event.keyCode == 13) {
 			u.e.kill(event);
 		}
+		this.tab_started_in_tag = false;
 		if(event.keyCode == 9 && event.shiftKey) {
 			this.field.backwards_tab = true;
 		}
+		else if(event.keyCode == 9) {
+			u.e.kill(event);
+			this.tab_started_in_tag = true;
+		}
 	}
-	field._code_updated = function(event) {
+	field._code_changed = function(event) {
 		if(this._selection_event_id) {
 			u.e.removeWindowEndEvent(this._selection_event_id);
 			delete this._selection_event_id;
@@ -4364,249 +5863,370 @@ u.f.textEditor = function(field) {
 		var selection = window.getSelection(); 
 		if(event.keyCode == 13) {
 			u.e.kill(event);
-			if(selection && selection.isCollapsed) {
-				var br = document.createTextNode("\n");
+			if(event.shiftKey) {
+				this.tag.addNew();
+			}
+			else if(selection && selection.isCollapsed) {
+				var newline = document.createTextNode("\n");
 				range = selection.getRangeAt(0);
-				range.insertNode(br);
-				range.collapse(false);
-				var selection = window.getSelection();
-				selection.removeAllRanges();
+				range.insertNode(newline);
 				selection.addRange(range);
+				selection.collapseToEnd();
+				if(selection.anchorNode === this) {
+					while(this.lastChild.nodeType === 3 && !this.lastChild.textContent && this.lastChild.previousSibling && this.lastChild.previousSibling.nodeType === 3 && !this.lastChild.previousSibling.textContent) {
+						this.removeChild(this.lastChild);
+					}
+				}
+				if(selection.anchorNode === this && selection.anchorOffset === this.childNodes.length-1 && this.lastChild.nodeName !== "BR") {
+					br = document.createElement("br");
+					this.appendChild(br);
+				}
 			}
 		}
-		if(event.keyCode == 9) {
-			u.e.kill(event);
-			if(selection && selection.isCollapsed) {
-				var br = document.createTextNode("\t");
-				range = selection.getRangeAt(0);
-				range.insertNode(br);
-				range.collapse(false);
-				var selection = window.getSelection();
-				selection.removeAllRanges();
-				selection.addRange(range);
+		else if(event.keyCode == 9) {
+			if(this.tab_started_in_tag) {
+				u.e.kill(event);
+				if(selection && selection.isCollapsed) {
+					var tab = document.createTextNode("\t");
+					range = selection.getRangeAt(0);
+					range.insertNode(tab);
+					selection.addRange(range);
+					selection.collapseToEnd();
+				}
 			}
 		}
-		else if(event.keyCode == 8) {
+		if(event.keyCode == 8) {
 			if(this.is_deletable) {
 				u.e.kill(event);
-				var all_tags = u.qsa("div.tag", this.field);
-				var prev = this.field.findPreviousInput(this);
-				if(prev) {
-					this.tag.parentNode.removeChild(this.tag);
-					prev.focus();
-				}
-				this.field._editor.updateTargets();
-				this.field._editor.updateDraggables();
+				this.field.deleteTag(this.tag);
 			}
 			else if(!this.val() || !this.val().replace(/<br>/, "")) {
 				this.is_deletable = true;
 			}
-			else if(selection.anchorNode != this && selection.anchorNode.innerHTML == "") {
+			else if(selection.anchorNode != this && (selection.anchorNode.nodeType === 1 && selection.anchorNode.innerHTML == "")) {
 				selection.anchorNode.parentNode.removeChild(selection.anchorNode);
 			}
 		}
 		else {
 			this.is_deletable = false;
 		}
-		this.field.hideSelectionOptions();
-		if(selection && !selection.isCollapsed) {
-			var node = selection.anchorNode;
-			while(node != this) {
-				if(node.nodeName == "HTML" || !node.parentNode) {
-					break;
-				}
-				node = node.parentNode;
-			}
-			if(node == this) {
-				this.field.showSelectionOptions(this, selection);
-			}
+		if(selection && !selection.isCollapsed && u.containsOrIs(this, selection.anchorNode)) {
+			this.field.showSelectionOptions(this.tag);
+		}
+		else {
+			this.field.hideSelectionOptions(this.tag);
 		}
 		this.field.update();
 	}
-	field.addListTag = function(type, value, className) {
-		var tag = this.createTag(this.list_allowed, type, className);
-		this.addListItem(tag, value);
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
+	field.addButtonTag = function(type, node) {
+		var tag = this.createTag(this.button_allowed, type);
+		tag.type = "button";
+		tag.default_label = "Click to add button properties";
+		tag.field = this;
+		tag.virtual_input = u.ae(tag, "div", {"class":"text", "tabindex": 0});
+		tag.virtual_input.span_value = u.ae(tag.virtual_input, "span", {"class":"value", "html": tag.default_label});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.virtual_input.input_list = [
+			"text", 
+			"link", 
+		];
+		tag.virtual_input.values = {};
+		tag.editMetadata = this.buttonMetadata.bind(this);
+		this.addEditMetadataButton(tag);
+		tag.virtual_input.updateView = function() {
+			if(this.values.text) {
+				this.span_value.innerHTML = this.values.text;
+			}
+			else {
+				this.span_value.innerHTML = this.tag.default_label;
+			}
+			if(this.values.link) {
+				this.span_value.title = this.values.link;
+			}
+			else {
+				this.span_value.title = "";
+			}
+			if(this.values.text && this.values.link) {
+				u.ac(this.tag, "done");
+			}
+			else {
+				u.rc(this.tag, "done");
+			}
+		}
+		tag.virtual_input.val = function(value_object) {
+			if(value_object !== undefined && obj(value_object)) {
+				for(input in value_object) {
+					if(this.input_list.includes(input)) {
+						this.values[input] = value_object[input];
+					}
+				}
+				this.updateView();
+			}
+			return {
+				"text": this.values.text ? this.values.text : "",
+				"link": this.values.link ? this.values.link : "", 
+				"target": this.values.target ? this.values.target : "", 
+			};
+		}
+		if(node) {
+			if(node.className !== type) {
+				var classname = node.className.replace(type, "").trim();
+				tag.updateClassName(classname);
+			}
+			var a = u.qs("a", node);
+			if(a) {
+				var link = a.getAttribute("href");
+				var target = a.target;
+				var text = a.innerHTML;
+				tag.virtual_input.val({
+					"text": text,
+					"target": target,
+					"link": link,
+				});
+			}
+		}
+		u.e.addEvent(tag.virtual_input, "keydown", this._changing_content);
+		u.e.addEvent(tag.virtual_input, "keyup", this._button_changed);
+		u.e.addEvent(tag.virtual_input, "focus", tag.field._focused_content);
+		u.e.addEvent(tag.virtual_input, "blur", tag.field._blurred_content);
+		if(u.e.event_pref == "mouse") {
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
+		}
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
 		return tag;
 	}
-	field.addListItem = function(tag, value) {
-		var li = u.ae(tag, "div", {"class":"li"});
-		li.tag = tag;
-		li.field = this;
-		li._input = u.ae(li, "div", {"class":"text", "contentEditable":true});
-		li._input.li = li;
-		li._input.tag = tag;
-		li._input.field = this;
-		li._input._form = this._form;
-		tag._input = li._input;
-		li._input.val = function(value) {
-			if(value !== undefined) {
-				this.innerHTML = value;
-			}
-			return this.innerHTML;
+	field.buttonMetadata = function(tag) {
+		tag.overlay = this.tagMetadataOverlay(tag, "Button", {
+			"height": 410,
+		});
+		var values = tag.virtual_input.val();
+		var form = u.f.addForm(tag.overlay.div_content);
+		form.tag = tag;
+		var fieldset = u.f.addFieldset(form);
+		u.f.addField(fieldset, {
+			"name": "text",
+			"type": "string",
+			"label": "Button text",
+			"required": true,
+			"value": values.text,
+			"hint_message": "Enter the text of the button",
+		});
+		u.f.addField(fieldset, {
+			"name": "link",
+			"type": "string",
+			"required": true,
+			"pattern": "^((http[s]?:\/\/|mailto:|tel:)[^$]+|(\/|#)[^$]*)",
+			"label": "Button link",
+			"value": values.link,
+			"hint_message": "Enter the link of the button",
+			"error_message": "A button link must start with https://, http://, mailto:, tel:, / or # and be a valid link",
+		});
+		u.f.addField(fieldset, {
+			"name": "target",
+			"type": "checkbox",
+			"label": "Open in new window?",
+			"value": values.target,
+			"hint_message": "Should this link open a new window/tab?",
+		});
+		u.f.addAction(form, {
+			"name": "update",
+			"value": "Update",
+			"class": "button primary",
+		});
+		u.f.init(form);
+		u.k.addKey(form, "s", {
+			"callback":"submit",
+			"focused":true
+		});
+		form.inputs["text"].focus();
+		form.submitted = function(iN) {
+			var submitted_values = this.getData({"format":"object"});
+			var existing_values = this.tag.virtual_input.val();
+			u.ac(this, "submitting");
+			u.bug("submitted", submitted_values, existing_values);
+			this.tag.virtual_input.val(submitted_values);
+			this.tag.field.update();
+			this.tag.field._form.submit();
+			this.tag.overlay.close();
 		}
-		li._input.val(u.stringOr(value));
-		u.e.addEvent(li._input, "keydown", this._changing_content);
-		u.e.addEvent(li._input, "keyup", this._changed_content);
-		u.e.addStartEvent(li._input, this._selection_started);
-		u.e.addEvent(li._input, "focus", this._focused_content);
-		u.e.addEvent(li._input, "blur", this._blurred_content);
-		if(u.e.event_pref == "mouse") {
-			u.e.addEvent(li._input, "mouseenter", u.f._mouseenter);
-			u.e.addEvent(li._input, "mouseleave", u.f._mouseleave);
-		}
-		u.e.addEvent(li._input, "paste", this._pasted_content);
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
-		return li;
 	}
-	field.addTextTag = function(type, value, className) {
-		var tag = this.createTag(this.text_allowed, type, className);
-		tag._input = u.ae(tag, "div", {"class":"text", "contentEditable":true});
-		tag._input.tag = tag;
-		tag._input.field = this;
-		tag._input._form = this._form;
-		tag._input.val = function(value) {
+	field._button_changed = function(event) {
+		if(event.keyCode == 13 || event.keyCode == 32) {
+			u.e.kill(event);
+			this.clicked();
+		}
+		else if(event.keyCode == 8) {
+			if(this.is_deletable) {
+				u.e.kill(event);
+				this.field.deleteTag(this.tag);
+			}
+			else {
+				this.is_deletable = true;
+			}
+		}
+		else {
+			this.is_deletable = false;
+		}
+		this.field.update();
+	}
+	field.addListTag = function(type, node) {
+		var tag = this.createTag(this.list_allowed, type);
+		tag.type = "li";
+		tag.field = this;
+		u.ae(tag, "div", {"class":"li", "html": "li"});
+		tag.virtual_input = u.ae(tag, "div", {"class":"text", "contentEditable":true});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.virtual_input.val = function(value) {
 			if(value !== undefined) {
 				this.innerHTML = value;
 			}
 			return this.innerHTML;
 		}
-		tag._input.val(u.stringOr(value));
-		u.e.addEvent(tag._input, "keydown", this._changing_content);
-		u.e.addEvent(tag._input, "keyup", this._changed_content);
-		u.e.addStartEvent(tag._input, this._selection_started);
-		u.e.addEvent(tag._input, "focus", this._focused_content);
-		u.e.addEvent(tag._input, "blur", this._blurred_content);
-		if(u.e.event_pref == "mouse") {
-			u.e.addEvent(tag._input, "mouseenter", u.f._mouseenter);
-			u.e.addEvent(tag._input, "mouseleave", u.f._mouseleave);
+		if(node) {
+			if(node.className !== type) {
+				var classname = node.className.replace(type, "").trim();
+				tag.updateClassName(classname);
+			}
+			value = node.innerHTML.trim().replace(/(<br>|<br \/>)$/, "").replace(/\n\r|\n|\r/g, "<br>");
+			if(value) {
+				tag.virtual_input.val(value);
+				this.activateInlineFormatting(tag.virtual_input, tag);
+			}
 		}
-		u.e.addEvent(tag._input, "paste", this._pasted_content);
+		u.e.addEvent(tag.virtual_input, "keydown", this._changing_content);
+		u.e.addEvent(tag.virtual_input, "keyup", this._changed_content);
+		u.e.addStartEvent(tag.virtual_input, this._selection_started);
+		u.e.addEvent(tag.virtual_input, "focus", this._focused_content);
+		u.e.addEvent(tag.virtual_input, "blur", this._blurred_content);
+		if(u.e.event_pref == "mouse") {
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
+		}
+		u.e.addEvent(tag.virtual_input, "paste", this._pasted_content);
 		tag.addNew = function() {
-			this.field.addTextItem(this.field.text_allowed[0]);
+			var new_tag = this.field.addListTag(this.field.text_allowed[0]);
+			u.insertAfter(new_tag, this);
+			new_tag.virtual_input.focus();
 		}
-		this._editor.updateTargets();
-		this._editor.updateDraggables();
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
 		return tag;
+	}
+	field.addTextTag = function(type, node) {
+		var tag = this.createTag(this.text_allowed, type);
+		tag.type = "text";
+		tag.field = this;
+		tag.virtual_input = u.ae(tag, "div", {"class":"text", "contentEditable":true});
+		tag.virtual_input.tag = tag;
+		tag.virtual_input.field = this;
+		tag.virtual_input._form = this._form;
+		tag.virtual_input.val = function(value) {
+			if(value !== undefined) {
+				this.innerHTML = value;
+			}
+			return this.innerHTML;
+		}
+		if(node) {
+			if(node.className !== type) {
+				var classname = node.className.replace(type, "").trim();
+				tag.updateClassName(classname);
+			}
+			value = node.innerHTML.trim().replace(/(<br>|<br \/>)$/, "").replace(/\n\r|\n|\r/g, "<br>");
+			if(value) {
+				tag.virtual_input.val(value);
+				this.activateInlineFormatting(tag.virtual_input, tag);
+			}
+		}
+		u.e.addEvent(tag.virtual_input, "keydown", this._changing_content);
+		u.e.addEvent(tag.virtual_input, "keyup", this._changed_content);
+		u.e.addStartEvent(tag.virtual_input, this._selection_started);
+		u.e.addEvent(tag.virtual_input, "focus", this._focused_content);
+		u.e.addEvent(tag.virtual_input, "blur", this._blurred_content);
+		u.e.addEvent(tag.virtual_input, "blur", this._changed_content);
+		if(u.e.event_pref == "mouse") {
+			u.e.addEvent(tag.virtual_input, "mouseenter", u.f._mouseenter);
+			u.e.addEvent(tag.virtual_input, "mouseleave", u.f._mouseleave);
+		}
+		u.e.addEvent(tag.virtual_input, "paste", this._pasted_content);
+		tag.addNew = function() {
+			var new_tag = this.field.addTextTag(this.field.text_allowed[0]);
+			u.insertAfter(new_tag, this);
+			new_tag.virtual_input.focus();
+		}
+		this.update();
+		this.editor.updateTargets();
+		this.editor.updateDraggables();
+		return tag;
+	}
+	field._selection_started = function(event) {
+		this._selection_event_id = u.e.addWindowEndEvent(this, this.field._changed_content);
 	}
 	field._changing_content = function(event) {
 		if(event.keyCode == 13) {
 			u.e.kill(event);
 		}
-		if(event.keyCode == 9 && event.shiftKey) {
+		else if(event.keyCode == 9 && event.shiftKey) {
 			this.field.backwards_tab = true;
 		}
-	}
-	field._selection_started = function(event) {
-		this._selection_event_id = u.e.addWindowEndEvent(this, this.field._changed_content);
 	}
 	field._changed_content = function(event) {
 		if(this._selection_event_id) {
 			u.e.removeWindowEndEvent(this._selection_event_id);
 			delete this._selection_event_id;
 		}
-		var selection = window.getSelection(); 
+		var selection = window.getSelection();
 		if(event.keyCode == 13) {
 			u.e.kill(event);
-			if(!event.ctrlKey && !event.metaKey) {
-				if(u.hc(this.tag, this.field.list_allowed.join("|"))) {
-					var new_li = this.field.addListItem(this.tag);
-					var next_li = u.ns(this.li);
-					if(next_li) {
-						this.tag.insertBefore(new_li, next_li);
-					}
-					else {
-						this.tag.appendChild(new_li);
-					}
-					new_li._input.focus();
-				}
-				else {
-					var new_tag = this.field.addTextTag(this.field.text_allowed[0]);
-					var next_tag = u.ns(this.tag);
-					if(next_tag) {
-						this.tag.parentNode.insertBefore(new_tag, next_tag);
-					}
-					else {
-						this.tag.parentNode.appendChild(new_tag);
-					}
-					new_tag._input.focus();
-				}
+			if(!event.shiftKey) {
+				this.tag.addNew();
 			}
 			else {
 				if(selection && selection.isCollapsed) {
-					var br = document.createElement("br");
+					var range, br;
 					range = selection.getRangeAt(0);
+					br = document.createElement("br");
 					range.insertNode(br);
-					range.collapse(false);
-					var selection = window.getSelection();
-					selection.removeAllRanges();
 					selection.addRange(range);
+					selection.collapseToEnd();
+					if(selection.anchorNode === this && selection.anchorOffset === this.childNodes.length-1 && this.lastChild.nodeName !== "BR") {
+						br = document.createElement("br");
+						this.appendChild(br);
+					}
+					else if(selection.anchorNode === this && selection.anchorOffset == this.childNodes.length && this.lastChild.nodeName === "BR" && this.lastChild.previousSibling.nodeName !== "BR") {
+						br = document.createElement("br");
+						this.appendChild(br);
+					}
 				}
 			}
 		}
-		else if(event.keyCode == 8) {
+		if(event.keyCode == 8) {
 			if(this.is_deletable) {
 				u.e.kill(event);
-				var all_tags = u.qsa("div.tag", this.field);
-				var prev = this.field.findPreviousInput(this);
-				if(u.hc(this.tag, this.field.list_allowed.join("|"))) {
-					var all_lis = u.qsa("div.li", this.tag);
-					if(prev || all_tags.length > 1) {
-						this.li._input.blur();
-						this.tag.removeChild(this.li);
-						if(!u.qsa("div.li", this.tag).length) {
-							this.tag.parentNode.removeChild(this.tag);
-						}
-					}
-				}
-				else {
-					if(prev || all_tags.length > 1) {
-						this.tag.parentNode.removeChild(this.tag);
-					}
-				}
-				this.field._editor.updateTargets();
-				this.field._editor.updateDraggables();
-				if(prev) {
-					prev.focus();
-				}
-				else {
-					if(u.hc(this.tag, this.field.list_allowed.join("|"))) {
-						var all_lis = u.qsa("div.li", this.tag);
-						all_lis[0]._input.focus();
-					}
-					else {
-						var all_tags = u.qsa("div.tag", this.field);
-						all_tags[0]._input.focus();
-					}
-				}
+				this.field.deleteTag(this.tag);
 			}
 			else if(!this.val() || !this.val().replace(/<br>/, "")) {
 				this.is_deletable = true;
 			}
-			else if(selection.anchorNode != this && selection.anchorNode.innerHTML == "") {
+			else if(selection.anchorNode != this && (selection.anchorNode.nodeType === 1 && selection.anchorNode.innerHTML == "")) {
 				selection.anchorNode.parentNode.removeChild(selection.anchorNode);
 			}
 		}
 		else {
 			this.is_deletable = false;
 		}
-		this.field.hideSelectionOptions();
-		if(selection && !selection.isCollapsed) {
-			var node = selection.anchorNode;
-			while(node != this) {
-				if(node.nodeName == "HTML" || !node.parentNode) {
-					break;
-				}
-				node = node.parentNode;
-			}
-			if(node == this) {
-				this.field.showSelectionOptions(this, selection);
-			}
+		if(selection && !selection.isCollapsed && u.containsOrIs(this, selection.anchorNode)) {
+			this.field.showSelectionOptions(this.tag);
 		}
 		else {
-			this.field.hideSelectionOptions();
+			this.field.hideSelectionOptions(this.tag);
 		}
 		this.field.update();
 	}
@@ -4682,31 +6302,25 @@ u.f.textEditor = function(field) {
 					new_tag = this.field.addTextTag(this.field.text_allowed[0]);
 					u.ia(new_tag, current_tag);
 					current_tag = new_tag;
-					current_tag._input.focus();
+					current_tag.virtual_input.focus();
 				}
 			}
 		}
 	}
-	field.findPreviousInput = function(iN) {
+	field.findPreviousTag = function(tag) {
 		var prev = false;
-		if(u.hc(iN.tag, this.list_allowed.join("|"))) {
-			prev = u.ps(iN.li, {"exclude":".drag,.remove,.type"});
+		if(u.hc(tag, this.list_allowed.join("|"))) {
+			prev = u.ps(tag, {"exclude":".drag,.remove,.type"});
 		}
 		if(!prev) {
-			prev = u.ps(iN.tag);
+			prev = u.ps(tag);
 			if(prev && u.hc(prev, this.list_allowed.join("|"))) {
 				var items = u.qsa("div.li", prev);
 				prev = items[items.length-1];
 			}
 			else if(prev && u.hc(prev, "file")) {
 				if(!prev._variant) {
-					var prev_iN = this.findPreviousInput(prev._input);
-					if(prev_iN) {
-						prev = prev_iN.tag;
-					}
-					else {
-						prev = false;
-					}
+					prev = this.findPreviousTag(prev);
 				}
 			}
 		}
@@ -4717,216 +6331,251 @@ u.f.textEditor = function(field) {
 			}
 			else if(prev && u.hc(prev, "file")) {
 				if(!prev._variant) {
-					var prev_iN = this.findPreviousInput(prev._input);
-					if(prev_iN) {
-						prev = prev_iN.tag;
-					}
-					else {
-						prev = false;
-					}
+					prev = this.findPreviousTag(prev);
 				}
 			}
 		}
-		return prev && prev._input != iN ? prev._input : false;
+		return prev && prev != tag ? prev : false;
 	}
 	field.returnFocus = function(tag) {
-		if(u.hc(tag, this.text_allowed.join("|"))) {
-			tag._input.focus();
+		if(tag.type.match(/^(text|code|ext_video|li|button)$/)) {
+			tag.virtual_input.blur();
+			tag.virtual_input.focus();
 		}
-		else if(u.hc(tag, "code")) {
-			tag._input.focus();
-		}
-		else if(u.hc(tag, this.list_allowed.join("|"))) {
-			var li = u.qs("div.li", tag);
-			li._input.focus();
+		else if(tag.type.match(/^(file|media)$/)) {
+			tag.file_input.blur();
+			tag.file_input.focus();
 		}
 	}
-	field.hideSelectionOptions = function() {
-		if(this.selection_options && !this.selection_options.is_active) {
-			this.selection_options.parentNode.removeChild(this.selection_options);
-			this.selection_options = null;
+	field.updateInlineFormattingState = function() {
+		if(!Object.keys(this.selection_options).length && !Object.keys(this.inline_options).length) {
+			u.rc(this, "inlineformatting");
+			this.inlineformatting = false;
 		}
-		this.update();
+		else {
+			u.ac(this, "inlineformatting");
+			this.inlineformatting = true;
+		}
 	}
-	field.showSelectionOptions = function(node, selection) {
-		this.hideSelectionOptions();
+	field.showSelectionOptions = function(tag) {
 		this.hideDeleteOrEditOptions();
-		this.selection_options = u.ae(node.field._editor, "div", {"class":"selection_options"});
-		node.field._editor.insertBefore(this.selection_options, node.tag);
-		var ul = u.ae(this.selection_options, "ul", {"class":"options"});
-		this.selection_options._link = u.ae(ul, "li", {"class":"link", "html":"Link"});
-		this.selection_options._link.field = this;
-		this.selection_options._link.tag = node.tag;
-		this.selection_options._link.selection = selection;
-		u.ce(this.selection_options._link);
-		this.selection_options._link.inputStarted = function(event) {
-			u.e.kill(event);
-		}
-		this.selection_options._link.clicked = function(event) {
-			u.e.kill(event);
-			this.field.addAnchorTag(this.selection, this.tag);
-		}
-		this.selection_options._em = u.ae(ul, "li", {"class":"em", "html":"Italic"});
-		this.selection_options._em.field = this;
-		this.selection_options._em.tag = node.tag;
-		this.selection_options._em.selection = selection;
-		u.ce(this.selection_options._em);
-		this.selection_options._em.inputStarted = function(event) {
-			u.e.kill(event);
-		}
-		this.selection_options._em.clicked = function(event) {
-			u.e.kill(event);
-			this.field.addEmTag(this.selection, this.tag);
-		}
-		this.selection_options._strong = u.ae(ul, "li", {"class":"strong", "html":"Bold"});
-		this.selection_options._strong.field = this;
-		this.selection_options._strong.tag = node.tag;
-		this.selection_options._strong.selection = selection;
-		u.ce(this.selection_options._strong);
-		this.selection_options._strong.inputStarted = function(event) {
-			u.e.kill(event);
-		}
-		this.selection_options._strong.clicked = function(event) {
-			u.e.kill(event);
-			this.field.addStrongTag(this.selection, this.tag);
-		}
-		this.selection_options._sup = u.ae(ul, "li", {"class":"sup", "html":"Superscript"});
-		this.selection_options._sup.field = this;
-		this.selection_options._sup.tag = node.tag;
-		this.selection_options._sup.selection = selection;
-		u.ce(this.selection_options._sup);
-		this.selection_options._sup.inputStarted = function(event) {
-			u.e.kill(event);
-		}
-		this.selection_options._sup.clicked = function(event) {
-			u.e.kill(event);
-			this.field.addSupTag(this.selection, this.tag);
-		}
-		this.selection_options._span = u.ae(ul, "li", {"class":"span", "html":"CSS class"});
-		this.selection_options._span.field = this;
-		this.selection_options._span.tag = node.tag;
-		this.selection_options._span.selection = selection;
-		u.ce(this.selection_options._span);
-		this.selection_options._span.inputStarted = function(event) {
-			u.e.kill(event);
-		}
-		this.selection_options._span.clicked = function(event) {
-			u.e.kill(event);
-			this.field.addSpanTag(this.selection, this.tag);
-		}
-	}
-	field.hideDeleteOrEditOptions = function(node) {
-		var options = u.qsa(".delete_selection, .edit_selection");
-		var i, option;
-		for(i = 0; i < options.length; i++) {
-			option = options[i];
-			if(!node || option.node !== node) {
-				option.node.out();
+		this.hideInlineOptions();
+		if(!this.selection_options[tag]) {
+			this.selection_options[tag] = u.ae(this.editor, "div", {"class":"selection_options"});
+			this.editor.insertBefore(this.selection_options[tag], tag);
+			this.updateInlineFormattingState();
+			var ul = u.ae(this.selection_options[tag], "ul", {"class":"options"});
+			var link = u.ae(ul, "li", {"class":"link", "html":"Link"});
+			link.tag = tag;
+			u.ce(link);
+			link.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			link.clicked = function(event) {
+				u.e.kill(event);
+				this.tag.field.addAnchorTag(this.tag);
+			}
+			var em = u.ae(ul, "li", {"class":"em", "html":"Italic"});
+			em.tag = tag;
+			u.ce(em);
+			em.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			em.clicked = function(event) {
+				u.e.kill(event);
+				this.tag.field.addEmTag(this.tag);
+			}
+			this.selection_options[tag].em = em;
+			u.k.addKey(em, "i");
+			var strong = u.ae(ul, "li", {"class":"strong", "html":"Bold"});
+			strong.tag = tag;
+			u.ce(strong);
+			strong.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			strong.clicked = function(event) {
+				u.e.kill(event);
+				this.tag.field.addStrongTag(this.tag);
+			}
+			this.selection_options[tag].strong = strong;
+			u.k.addKey(strong, "b");
+			var sup = u.ae(ul, "li", {"class":"sup", "html":"Superscript"});
+			sup.tag = tag;
+			u.ce(sup);
+			sup.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			sup.clicked = function(event) {
+				u.e.kill(event);
+				this.tag.field.addSupTag(this.tag);
+			}
+			var span = u.ae(ul, "li", {"class":"span", "html":"CSS class"});
+			span.tag = tag;
+			u.ce(span);
+			span.inputStarted = function(event) {
+				u.e.kill(event);
+			}
+			span.clicked = function(event) {
+				u.e.kill(event);
+				this.tag.field.addSpanTag(this.tag);
 			}
 		}
 	}
-	field.deleteOrEditOption = function(node) {
-		node.over = function(event) {
+	field.hideSelectionOptions = function(tag) {
+		if(this.selection_options[tag]) {
+			this.selection_options[tag].parentNode.removeChild(this.selection_options[tag]);
+			u.k.removeKey(this.selection_options[tag].strong, "b");
+			u.k.removeKey(this.selection_options[tag].em, "i");
+			delete this.selection_options[tag];
+		}
+		this.updateInlineFormattingState();
+		this.update();
+	}
+	field.hideInlineOptions = function(tag = false) {
+		if(tag) {
+			if(this.inline_options[tag]) {
+				this.inline_options[tag].parentNode.removeChild(this.inline_options[tag]);
+				if(this.inline_options[tag].inline_tag.temp_class) {
+					this.removeEditingHighlight(this.inline_options[tag].inline_tag);
+				}
+				delete this.inline_options[tag];
+			}
+		}
+		else {
+			for(tag in this.inline_options) {
+				this.hideInlineOptions(tag);
+			}
+		}
+	}
+	field.hideDeleteOrEditOptions = function(except_inline_tag = false) {
+		var options = u.qsa(".delete_inline_tag, .edit_inline_tag");
+		var i, option;
+		for(i = 0; i < options.length; i++) {
+			option = options[i];
+			if(!except_inline_tag || option.inline_tag !== except_inline_tag) {
+				option.inline_tag.out();
+			}
+		}
+	}
+	field.deleteOrEditOption = function(inline_tag) {
+		inline_tag.over = function(event) {
 			this.field.hideDeleteOrEditOptions(this);
+			if(!this.is_editing && (this.nodeName.toLowerCase() == "a" || this.nodeName.toLowerCase() == "span")) {
+				if(!this.bn_edit) {
+					this.bn_edit = u.ae(document.body, "span", {"class":"edit_inline_tag", "html":"?"});
+					this.bn_edit.inline_tag = this;
+					this.bn_edit.over = function(event) {
+						u.t.resetTimer(this.inline_tag.t_out);
+					}
+					u.e.addEvent(this.bn_edit, "mouseover", this.bn_edit.over);
+					u.ce(this.bn_edit);
+					this.bn_edit.clicked = function() {
+						u.e.kill(event);
+						this.inline_tag.field.hideInlineOptions();
+						if(this.inline_tag.nodeName.toLowerCase() == "span") {
+							this.inline_tag.field.spanOptions(this.inline_tag);
+						}
+						else if(this.inline_tag.nodeName.toLowerCase() == "a") {
+							this.inline_tag.field.anchorOptions(this.inline_tag);
+						}
+						this.inline_tag.out();
+					}
+				}
+				u.ass(this.bn_edit, {
+					"top": (u.absY(this)-7)+"px",
+					"left": (u.absX(this)-23)+"px",
+				});
+			}
 			if(!this.bn_delete) {
-				this.bn_delete = u.ae(document.body, "span", {"class":"delete_selection", "html":"X"});
-				this.bn_delete.node = this;
+				this.bn_delete = u.ae(document.body, "span", {"class":"delete_inline_tag", "html":"X"});
+				this.bn_delete.inline_tag = this;
 				this.bn_delete.over = function(event) {
-					u.t.resetTimer(this.node.t_out);
+					u.t.resetTimer(this.inline_tag.t_out);
 				}
 				u.e.addEvent(this.bn_delete, "mouseover", this.bn_delete.over);
 				u.ce(this.bn_delete);
 				this.bn_delete.clicked = function() {
 					u.e.kill(event);
-					if(this.node.field.selection_options) {
-						this.node.field.selection_options.is_active = false;
-						this.node.field.hideSelectionOptions();
-					}
-					var fragment = document.createTextNode(this.node.innerHTML);
-					this.node.parentNode.replaceChild(fragment, this.node);
-					this.node.out();
-					this.node.field.update();
+					this.inline_tag.field.hideInlineOptions();
+					var fragment = document.createTextNode(this.inline_tag.innerHTML);
+					this.inline_tag.parentNode.replaceChild(fragment, this.inline_tag);
+					this.inline_tag.out();
+					this.inline_tag.field.update();
 				}
-				u.as(this.bn_delete, "top", (u.absY(this)-5)+"px");
-				u.as(this.bn_delete, "left", (u.absX(this)-5)+"px");
 			}
-			if(this.nodeName.toLowerCase() == "a" || this.nodeName.toLowerCase() == "span" && !this.bn_edit) {
-				this.bn_edit = u.ae(document.body, "span", {"class":"edit_selection", "html":"?"});
-				this.bn_edit.node = this;
-				this.bn_edit.over = function(event) {
-					u.t.resetTimer(this.node.t_out);
-				}
-				u.e.addEvent(this.bn_edit, "mouseover", this.bn_edit.over);
-				u.ce(this.bn_edit);
-				this.bn_edit.clicked = function() {
-					u.e.kill(event);
-					if(this.node.nodeName.toLowerCase() == "span") {
-						this.node.field.editSpanTag(this.node);
-					}
-					else if(this.node.nodeName.toLowerCase() == "a") {
-						this.node.field.editAnchorTag(this.node);
-					}
-				}
-				u.as(this.bn_edit, "top", (u.absY(this)-5)+"px");
-				u.as(this.bn_edit, "left", (u.absX(this)-23)+"px");
-			}
+			u.ass(this.bn_delete, {
+				"top": (u.absY(this)-7)+"px",
+				"left": (u.absX(this)-7)+"px",
+			});
 		}
-		node.out = function(event) {
-			if(this.bn_delete) {
-				document.body.removeChild(this.bn_delete);
-				delete this.bn_delete;
-			}
+		inline_tag.out = function(event) {
 			if(this.bn_edit) {
 				document.body.removeChild(this.bn_edit);
 				delete this.bn_edit;
 			}
+			if(this.bn_delete) {
+				document.body.removeChild(this.bn_delete);
+				delete this.bn_delete;
+			}
 		}
-		u.e.hover(node, {"delay":500});
+		u.e.hover(inline_tag, {"delay":500});
 	}
 	field.activateInlineFormatting = function(input, tag) {
-		var i, node;
-		var inline_tags = u.qsa("a,strong,em,span", input);
+		var i, inline_tag;
+		var inline_tags = u.qsa("a,strong,em,span,sup", input);
 		for(i = 0; i < inline_tags.length; i++) {
-			node = inline_tags[i];
-			node.field = input.field;
-			node.tag = tag;
-			if(!u.text(node)) {
-				node.parentNode.removeChild(node);
+			inline_tag = inline_tags[i];
+			inline_tag.field = input.field;
+			inline_tag.tag = tag;
+			if(!u.text(inline_tag)) {
+				inline_tag.parentNode.removeChild(inline_tag);
 			}
 			else {
-				this.deleteOrEditOption(node);
+				this.deleteOrEditOption(inline_tag);
 			}
 		}
 	}
-	field.addAnchorTag = function(selection, tag) {
-		var range, a, url, target;
-		var a = document.createElement("a");
-		a.field = this;
-		a.tag = tag;
-		range = selection.getRangeAt(0);
-		try {
-			range.surroundContents(a);
-			selection.removeAllRanges();
-			this.editAnchorTag(a);
-			this.deleteOrEditOption(a);
-		}
-		catch(exception) {
-			u.bug("exception", exception)
-			selection.removeAllRanges();
-			this.hideSelectionOptions();
-			alert("You cannot cross the boundaries of another selection. Yet.");
+	field.addAnchorTag = function(tag) {
+		var selection = window.getSelection();
+		if(u.containsOrIs(tag, selection.anchorNode)) {
+			var a = document.createElement("a");
+			a.field = this;
+			a.tag = tag;
+			range = selection.getRangeAt(0);
+			try {
+				range.surroundContents(a);
+				selection.collapseToEnd();
+				this.deleteOrEditOption(a);
+				this.hideSelectionOptions(tag);
+				this.anchorOptions(a);
+				this.update();
+			}
+			catch(exception) {
+				selection.removeAllRanges();
+				this.hideSelectionOptions(tag);
+				u.bug("exception", exception)
+				alert("You cannot cross the boundaries of another selection. Yet.");
+			}
 		}
 	}
 	field.anchorOptions = function(a) {
-		var form = u.f.addForm(this.selection_options, {"class":"labelstyle:inject"});
+		u.ac(this, "inlineformatting");
+		this.inlineformatting = false;
+		this.inline_options[a.tag] = u.ae(a.tag.field.editor, "div", {"class":"inline_options a"});
+		a.tag.field.editor.insertBefore(this.inline_options[a.tag], a.tag);
+		this.inline_options[a.tag].inline_tag = a;
+		this.addEditingHighlight(a);
+		var form = u.f.addForm(this.inline_options[a.tag], {"class":"labelstyle:inject"});
+		form.a = a;
 		var fieldset = u.f.addFieldset(form);
 		var input_url = u.f.addField(fieldset, {
 			"label":"url", 
 			"name":"url",
 			"required": true,
-			"value":a.href.replace(location.protocol + "//" + document.domain, ""), 
-			"pattern":"(http[s]?:\\/\\/|mailto:|tel:)[^$]+|\/[^$]*",
-			"error_message":"Must start with /, http:// or https://, mailto: or tel:"
+			// "value":a.href.replace(location.protocol + "//" + document.domain, ""),
+			"value":a.getAttribute("href"), 
+			"pattern":"^((http[s]?:\/\/|mailto:|tel:)[^$]+|(\/|#)[^$]*)",
+			"error_message":"Must start with /, http:// or https://, mailto:, tel: or #"
 		});
 		var input_target = u.f.addField(fieldset, {
 			"type":"checkbox", 
@@ -4935,14 +6584,19 @@ u.f.textEditor = function(field) {
 			"name":"target", 
 			"error_message":""
 		});
+		var input_rel = u.f.addField(fieldset, {
+			"type":"checkbox",
+			"label":"No follow link?", 
+			"checked": (a.rel ? "checked" : false),
+			"name":"rel", 
+			"error_message":""
+		});
 		var bn_save = u.f.addAction(form, {
 			"value":"Save link", 
 			"class":"button"
 		});
 		u.f.init(form);
 		form.inputs["url"].focus();
-		form.a = a;
-		form.field = this;
 		form.submitted = function() {
 			if(this.inputs["url"].val()) {
 				this.a.href = this.inputs["url"].val();
@@ -4950,110 +6604,121 @@ u.f.textEditor = function(field) {
 			else {
 				this.a.removeAttribute("href");
 			}
+			if(this.inputs["rel"].val()) {
+				this.a.setAttribute("rel", this.inputs["rel"].val());
+			}
+			else {
+				this.a.removeAttribute("rel");
+			}
 			if(this.inputs["target"].val()) {
 				this.a.target = "_blank";
 			}
 			else {
 				this.a.removeAttribute("target");
 			}
-			this.field.selection_options.is_active = false;
-			this.field.hideSelectionOptions();
+			this.a.tag.field.hideInlineOptions(this.a.tag);
+			this.a.tag.field.update();
 		}
 	}
-	field.editAnchorTag = function(a) {
-		this.hideSelectionOptions();
-		this.hideDeleteOrEditOptions();
-		this.selection_options = u.ae(a.field._editor, "div", {"class":"selection_options"});
-		a.field._editor.insertBefore(this.selection_options, a.tag);
-		this.selection_options.is_active = false;
-		this.anchorOptions(a);
-	}
-	field.addStrongTag = function(selection, tag) {
-		var range, a, url, target;
-		var strong = document.createElement("strong");
-		strong.field = this;
-		strong.tag = tag;
-		range = selection.getRangeAt(0);
-		try {
-			range.surroundContents(strong);
-			selection.removeAllRanges();
-			this.deleteOrEditOption(strong);
-			this.hideSelectionOptions();
-		}
-		catch(exception) {
-			selection.removeAllRanges();
-			this.hideSelectionOptions();
-			alert("You cannot cross the boundaries of another selection. Yet.");
+	field.addStrongTag = function(tag) {
+		var selection = window.getSelection();
+		if(u.containsOrIs(tag, selection.anchorNode)) {
+			var strong = document.createElement("strong");
+			strong.field = this;
+			strong.tag = tag;
+			var range = selection.getRangeAt(0);
+			try {
+				range.surroundContents(strong);
+				selection.collapseToEnd();
+				this.deleteOrEditOption(strong);
+				this.hideSelectionOptions(tag);
+				this.update();
+			}
+			catch(exception) {
+				selection.removeAllRanges();
+				this.hideSelectionOptions(tag);
+				alert("You cannot cross the boundaries of another selection. Yet.");
+			}
 		}
 	}
-	field.addEmTag = function(selection, tag) {
-		var range, a, url, target;
-		var em = document.createElement("em");
-		em.field = this;
-		em.tag = tag;
-		range = selection.getRangeAt(0);
-		try {
-			range.surroundContents(em);
-			selection.removeAllRanges();
-			this.deleteOrEditOption(em);
-			this.hideSelectionOptions();
-		}
-		catch(exception) {
-			selection.removeAllRanges();
-			this.hideSelectionOptions();
-			alert("You cannot cross the boundaries of another selection. Yet.");
-		}
-	}
-	field.addSupTag = function(selection, tag) {
-		var range, a, url, target;
-		var sup = document.createElement("sup");
-		sup.field = this;
-		sup.tag = tag;
-		range = selection.getRangeAt(0);
-		try {
-			range.surroundContents(sup);
-			selection.removeAllRanges();
-			this.deleteOrEditOption(sup);
-			this.hideSelectionOptions();
-		}
-		catch(exception) {
-			selection.removeAllRanges();
-			this.hideSelectionOptions();
-			alert("You cannot cross the boundaries of another selection. Yet.");
+	field.addEmTag = function(tag) {
+		var selection = window.getSelection();
+		if(u.containsOrIs(tag, selection.anchorNode)) {
+			var em = document.createElement("em");
+			em.field = this;
+			em.tag = tag;
+			var range = selection.getRangeAt(0);
+			try {
+				range.surroundContents(em);
+				selection.collapseToEnd();
+				this.deleteOrEditOption(em);
+				this.hideSelectionOptions(tag);
+				this.update();
+			}
+			catch(exception) {
+				selection.removeAllRanges();
+				this.hideSelectionOptions(tag);
+				alert("You cannot cross the boundaries of another selection. Yet.");
+			}
 		}
 	}
-	field.addSpanTag = function(selection, tag) {
-		var span = document.createElement("span");
-		span.field = this;
-		span.tag = tag;
-		var range = selection.getRangeAt(0);
-		try {
-			range.surroundContents(span);
-			selection.removeAllRanges();
-			this.editSpanTag(span);
-			this.deleteOrEditOption(span);
-		}
-		catch(exception) {
-			selection.removeAllRanges();
-			this.hideSelectionOptions();
-			alert("You cannot cross the boundaries of another selection. Yet.");
+	field.addSupTag = function(tag) {
+		var selection = window.getSelection();
+		if(u.containsOrIs(tag, selection.anchorNode)) {
+			var sup = document.createElement("sup");
+			sup.field = this;
+			sup.tag = tag;
+			var range = selection.getRangeAt(0);
+			try {
+				range.surroundContents(sup);
+				selection.collapseToEnd();
+				this.deleteOrEditOption(sup);
+				this.hideSelectionOptions(tag);
+				this.update();
+			}
+			catch(exception) {
+				selection.removeAllRanges();
+				this.hideSelectionOptions(tag);
+				alert("You cannot cross the boundaries of another selection. Yet.");
+			}
 		}
 	}
-	field.editSpanTag = function(span) {
-		this.hideSelectionOptions();
-		this.hideDeleteOrEditOptions();
-		this.selection_options = u.ae(span.field._editor, "div", {"class":"selection_options"});
-		span.field._editor.insertBefore(this.selection_options, span.tag);
-		this.spanOptions(span);
+	field.addSpanTag = function(tag) {
+		var selection = window.getSelection();
+		if(u.containsOrIs(tag, selection.anchorNode)) {
+			var span = document.createElement("span");
+			span.field = this;
+			span.tag = tag;
+			var range = selection.getRangeAt(0);
+			try {
+				range.surroundContents(span);
+				selection.collapseToEnd();
+				this.deleteOrEditOption(span);
+				this.hideSelectionOptions(tag);
+				this.spanOptions(span);
+				this.update();
+			}
+			catch(exception) {
+				selection.removeAllRanges();
+				this.hideSelectionOptions(tag);
+				alert("You cannot cross the boundaries of another selection. Yet.");
+			}
+		}
 	}
 	field.spanOptions = function(span) {
-		var form = u.f.addForm(this.selection_options, {"class":"labelstyle:inject"});
+		u.ac(this, "inlineformatting");
+		this.inlineformatting = false;
+		this.inline_options[span.tag] = u.ae(span.tag.field.editor, "div", {"class":"inline_options span"});
+		span.tag.field.editor.insertBefore(this.inline_options[span.tag], span.tag);
+		this.inline_options[span.tag].inline_tag = span;
+		this.addEditingHighlight(span);
+		var form = u.f.addForm(this.inline_options[span.tag], {"class":"labelstyle:inject"});
+		form.span = span;
 		var fieldset = u.f.addFieldset(form);
-		var input_classname = u.f.addField(fieldset, {"label":"CSS class", "name":"classname", "value":span.className, "error_message":""});
+		var input_classname = u.f.addField(fieldset, {"label":"CSS class", "name":"classname", "value":span.className.replace(span.temp_class, "").replace(/  /, " ").trim(), "error_message":""});
 		var bn_save = u.f.addAction(form, {"value":"Save class", "class":"button"});
 		u.f.init(form);
-		form.span = span;
-		form.field = this;
+		form.inputs["classname"].focus();
 		form.submitted = function() {
 			if(this.inputs["classname"].val()) {
 				this.span.className = this.inputs["classname"].val();
@@ -5061,80 +6726,108 @@ u.f.textEditor = function(field) {
 			else {
 				this.span.removeAttribute("class");
 			}
-			this.field.selection_options.is_active = false;
-			this.field.hideSelectionOptions();
+			this.span.tag.field.hideInlineOptions(this.span.tag);
+			this.span.tag.field.update();
 		}
 	}
-	field._viewer.innerHTML = field.input.value;
-	u.sortable(field._editor, {"draggables":"div.tag", "targets":"div.editor"});
-	var value, node, i, tag, j, lis, li;
-	var nodes = u.cn(field._viewer, {"exclude":"br"});
+	field.addEditingHighlight = function(inline_tag) {
+		inline_tag.temp_class = u.randomString(4);
+		inline_tag.is_editing = true;
+		if(!this.style_tag) {
+			this.style_tag = document.createElement("style");
+			this.style_tag.setAttribute("media", "all")
+			this.style_tag.setAttribute("type", "text/css")
+			u.ae(document.head, this.style_tag);
+		}
+		this.style_tag.sheet.insertRule("."+inline_tag.temp_class+"{}", 0);
+		this.style_tag.rule = this.style_tag.sheet.cssRules[0]
+		this.style_tag.rule.style.setProperty("background-color", "#5c5c5c" , "important");
+		this.style_tag.rule.style.setProperty("color", "#ffffff" , "important");
+		u.ac(inline_tag, inline_tag.temp_class);
+	}
+	field.removeEditingHighlight = function(inline_tag) {
+		this.style_tag.sheet.deleteRule(0);
+		inline_tag.is_editing = false;
+		u.rc(inline_tag, inline_tag.temp_class);
+		if(!inline_tag.className) {
+			inline_tag.removeAttribute("class");
+		}
+		delete inline_tag.temp_class;
+	}
+	field.viewer.innerHTML = field.input.value;
+	u.sortable(field.editor, {"draggables":"div.tag", "targets":"div.editor"});
+	var value, node, i, tag, j, p, lis, li;
+	field.initial_indexing = true;
+	var nodes = u.cn(field.viewer, {"exclude":"br"});
 	if(nodes.length) {
-		for(i = 0; i < field._viewer.childNodes.length; i++) {
-			node = field._viewer.childNodes[i];
+		for(i = 0; i < field.viewer.childNodes.length; i++) {
+			node = field.viewer.childNodes[i];
 			if(node.nodeName == "#text") {
 				if(node.nodeValue.trim()) {
 					var fragments = node.nodeValue.trim().split(/\n\r\n\r|\n\n|\r\r/g);
 					if(fragments) {
 						for(index in fragments) {
 							value = fragments[index].replace(/\n\r|\n|\r/g, "<br>");
-							tag = field.addTextTag("p", fragments[index]);
-							field.activateInlineFormatting(tag._input, tag);
+							p = document.createElement("p");
+							p.innerHTML = value;
+							field.addTextTag("p", p);
 						}
 					}
 					else {
 						value = node.nodeValue; 
-						tag = field.addTextTag("p", value);
-						field.activateInlineFormatting(tag._input, tag);
+						p = document.createElement("p");
+						p.innerHTML = value;
+						field.addTextTag("p", p);
 					}
 				}
 			}
 			else if(field.text_allowed && node.nodeName.toLowerCase().match(field.text_allowed.join("|"))) {
-				value = node.innerHTML.trim().replace(/(<br>|<br \/>)$/, "").replace(/\n\r|\n|\r/g, "<br>"); 
-				tag = field.addTextTag(node.nodeName.toLowerCase(), value, node.className);
-				field.activateInlineFormatting(tag._input, tag);
+				field.addTextTag(node.nodeName.toLowerCase(), node);
 			}
 			else if(node.nodeName.toLowerCase() == "code") {
-				tag = field.addCodeTag(node.nodeName.toLowerCase(), node.innerHTML, node.className);
-				field.activateInlineFormatting(tag._input, tag);
+				field.addCodeTag(node.nodeName.toLowerCase(), node);
+			}
+			else if(field.button_allowed.length && node.nodeName.toLowerCase() === "ul" && node.className === "actions") {
+				var lis = u.qsa("li", node);
+				for(j = 0; j < lis.length; j++) {
+					li = lis[j];
+					field.addButtonTag(node.nodeName.toLowerCase(), li);
+				}
 			}
 			else if(field.list_allowed.length && node.nodeName.toLowerCase().match(field.list_allowed.join("|"))) {
 				var lis = u.qsa("li", node);
-				value = lis[0].innerHTML.trim().replace(/(<br>|<br \/>)$/, "").replace(/\n\r|\n|\r/g, "<br>");
-				tag = field.addListTag(node.nodeName.toLowerCase(), value, node.className);
-				var li = u.qs("div.li", tag);
-				field.activateInlineFormatting(li._input, li);
-				if(lis.length > 1) {
-					for(j = 1; j < lis.length; j++) {
-						li = lis[j];
-						value = li.innerHTML.trim().replace(/(<br>|<br \/>)$/, "").replace(/\n\r|\n|\r/g, "<br>");
-						li = field.addListItem(tag, value);
-						field.activateInlineFormatting(li._input, li);
-					}
+				for(j = 0; j < lis.length; j++) {
+					li = lis[j];
+					field.addListTag(node.nodeName.toLowerCase(), li);
 				}
 			}
-			else if(u.hc(node, "youtube|vimeo")) {
-				field.addExternalVideoTag(node.className.match(field.ext_video_allowed.join("|")[0]), node);
+			else if(field.ext_video_allowed && u.hc(node, field.ext_video_allowed.join("|"))) {
+				field.addExternalVideoTag(node.className.match(field.ext_video_allowed.join("|"))[0], node);
 			}
 			else if(u.hc(node, "file")) {
-				field.addFileTag(node);
+ 				field.addFileTag("file", node);
 			}
 			else if(u.hc(node, "media")) {
-				field.addMediaTag(node);
+				field.addMediaTag("media", node);
 			}
 			else if(node.nodeName.toLowerCase().match(/dl|ul|ol/)) {
+				u.bug("found denied list node", node);
 				var children = u.cn(node);
 				for(j = 0; j < children.length; j++) {
 					child = children[j];
 					value = child.innerHTML.replace(/\n\r|\n|\r/g, "");
-					tag = field.addTextTag(field.text_allowed[0], value);
-					field.activateInlineFormatting(tag._input, tag);
+					p = document.createElement("p");
+					p.innerHTML = value;
+					field.addTextTag("p", p);
+					u.bug("convert content to p", p);
 				}
 			}
 			else if(node.nodeName.toLowerCase().match(/h1|h2|h3|h4|h5|code/)) {
 				value = node.innerHTML.replace(/\n\r|\n|\r/g, "");
-				tag = field.addTextTag(field.text_allowed[0], value);
-				field.activateInlineFormatting(tag._input, tag);
+				p = document.createElement("p");
+				p.innerHTML = value;
+				field.addTextTag("p", p);
+				u.bug("convert content to p", p);
 			}
 			else {
 				alert("HTML contains unautorized node:" + node.nodeName + "\nIt has been altered to conform with SEO and design.");
@@ -5142,16 +6835,17 @@ u.f.textEditor = function(field) {
 		}
 	}
 	else {
-		value = field._viewer.innerHTML.replace(/\<br[\/]?\>/g, "\n");
-		tag = field.addTextTag(field.text_allowed[0], value);
-		field.activateInlineFormatting(tag._input, tag);
+		u.bug("single unformatted textnode", field.viewer.innerHTML);
+		var p = document.createElement("p");
+		p.innerHTML = field.viewer.innerHTML.replace(/\<br[\/]?\>/g, "\n");
+		field.addTextTag(field.text_allowed[0], p);
 	}
-	field._editor.updateTargets();
-	field._editor.updateDraggables();
-	field._editor.detectSortableLayout();
-	field.updateViewer();
+	field.editor.updateTargets();
+	field.editor.updateDraggables();
+	field.editor.detectSortableLayout();
 	field.updateContent();
-	field.addRawHTMLButton();
+	field.addViewHTMLButton();
+	field.addHelpButton();
 }
 Util.Form.customInit["location"] = function(field) {
 	field.type = "location";
@@ -5236,57 +6930,58 @@ Util.Form.location = function(field) {
 	field.lon_input.autocomplete = "off";
 	field.lon_input.field = field;
 	field.showMap = function() {
-		if(!window._mapsiframe) {
-			var lat = this.lat_input.val() !== "" ? this.lat_input.val() : 0;
-			var lon = this.lon_input.val() !== "" ? this.lon_input.val() : 0;
-			var maps_url = "https://maps.googleapis.com/maps/api/js" + (u.gapi_key ? "?key="+u.gapi_key : "");
-			var html = '<html><head>';
-			html += '<style type="text/css">body {margin: 0;} #map {width: 300px; height: 300px;} #close {width: 25px; height: 25px; position: absolute; top: 0; left: 0; background: #ffffff; z-index: 10; border-bottom-right-radius: 10px; cursor: pointer;}</style>';
-			html += '<script type="text/javascript" src="'+maps_url+'"></script>';
-			html += '<script type="text/javascript">';
-			html += 'var map, marker;';
-			html += 'var initialize = function() {';
-			html += '	window._map_loaded = true;';
-			html += '	var close = document.getElementById("close");';
-			html += '	close.onclick = function() {field.hideMap();};';
-			html += '	var mapOptions = {center: new google.maps.LatLng('+lat+', '+lon+'),zoom: 15, streetViewControl: false, zoomControlOptions: {position: google.maps.ControlPosition.LEFT_CENTER}};';
-			html += '	map = new google.maps.Map(document.getElementById("map"),mapOptions);';
-			html += '	marker = new google.maps.Marker({position: new google.maps.LatLng('+lat+', '+lon+'), draggable:true});';
-			html += '	marker.setMap(map);';
-			html += '	marker.dragend = function(event_type) {';
-			html += '		var lat_marker = Math.round(marker.getPosition().lat()*100000)/100000;';
-			html += '		var lon_marker = Math.round(marker.getPosition().lng()*100000)/100000;';
-			html += '		field.lon_input.val(lon_marker);';
-			html += '		field.lat_input.val(lat_marker);';
-			html += '	};';
-			html += '	marker.addListener("dragend", marker.dragend);';
-			html += '};';
-			html += 'var centerMap = function(lat, lon) {';
-			html += '	var loc = new google.maps.LatLng(lat, lon);';
-			html += '	map.setCenter(loc);';
-			html += '	marker.setPosition(loc);';
-			html += '};';
-			html += 'google.maps.event.addDomListener(window, "load", initialize);';
-			html += '</script>';
-			html += '</head><body><div id="map"></div><div id="close"></div></body></html>';
-			window._mapsiframe = u.ae(document.body, "iframe", {"id":"geolocationmap"});
-			window._mapsiframe.field = this;
-			window._mapsiframe.doc = window._mapsiframe.contentDocument ? window._mapsiframe.contentDocument : window._mapsiframe.contentWindow.document;
-			window._mapsiframe.doc.open();
-			window._mapsiframe.doc.write(html);
-			window._mapsiframe.doc.close();
-			window._mapsiframe.doc.field = this;
-			u.e.addEvent(window._mapsiframe.doc, "focus", function() {u.t.resetTimer(this.field.t_hide_map)});
+		if(u.gapi_key) {
+			if(!this.iframe_maps) {
+				var lat = this.lat_input.val() !== "" ? this.lat_input.val() : 0;
+				var lon = this.lon_input.val() !== "" ? this.lon_input.val() : 0;
+				var maps_url = "https://maps.googleapis.com/maps/api/js?key="+u.gapi_key+"&libraries=marker&callback=initMap&loading=async";
+				var html = '<!DOCTYPE html><html><head>';
+				html += '</head><body><div id="map"></div><div id="close"></div>';
+				html += '<style type="text/css">body {margin: 0;} #map {width: 100%; height: 300px;} #close {width: 25px; height: 25px; position: absolute; top: 0; left: 0; background: #ffffff; z-index: 10; border-bottom-right-radius: 10px; cursor: pointer;} gmp-advanced-marker {outline: none;}</style>';
+				html += '<script type="text/javascript">';
+				html += 'var map, marker;';
+				html += 'var initMap = function() {';
+				html += '	window._map_loaded = true;';
+				html += '	var close = document.getElementById("close");';
+				html += '	close.onclick = function() {field.hideMap();};';
+				html += '	var mapOptions = {center: new google.maps.LatLng('+lat+', '+lon+'),zoom: 15, streetViewControl: false, zoomControlOptions: {position: google.maps.ControlPosition.LEFT_CENTER}, mapId:"map"};';
+				html += '	map = new google.maps.Map(document.getElementById("map"), mapOptions);';
+				html += '	document.getElementById("map").addEventListener("mousedown", function(){clearTimeout(document.field.t_hide_map)});';
+				html += '	marker = new google.maps.marker.AdvancedMarkerElement({position: new google.maps.LatLng('+lat+', '+lon+'), map:map, gmpDraggable: true});';
+				html += '	marker.field = document.field;';
+				html += '	marker.dragend = function(event_type) {';
+				html += '		var lat_marker = Math.round(marker.position.lat*100000)/100000;';
+				html += '		var lon_marker = Math.round(marker.position.lng*100000)/100000;';
+				html += '		this.field.lon_input.val(lon_marker);';
+				html += '		this.field.lat_input.val(lat_marker);';
+				html += '	};';
+				html += '	marker.addListener("dragend", marker.dragend);';
+				html += '};';
+				html += 'var centerMap = function(lat, lon) {';
+				html += '	var loc = new google.maps.LatLng(lat, lon);';
+				html += '	map.setCenter(loc);';
+				html += '	marker.position = loc;';
+				html += '};';
+				html += '</script>';
+				html += '<script type="text/javascript" src="'+maps_url+'" async></script>';
+				html += '</body></html>';
+				this.iframe_maps = u.ae(this, "iframe", {"class": "geolocationmap"});
+				this.iframe_maps.doc = this.iframe_maps.contentDocument ? this.iframe_maps.contentDocument : this.iframe_maps.contentWindow.document;
+				this.iframe_maps.doc.field = this;
+				this.iframe_maps.doc.open();
+				this.iframe_maps.doc.write(html);
+				this.iframe_maps.doc.close();
+				u.e.addEvent(this.iframe_maps.doc, "focus", function() {u.t.resetTimer(this.field.t_hide_map)});
+				u.e.addEvent(this.iframe_maps.doc, "blur", function() {this.field.startHideTimer();});
+			}
 		}
 		else {
+			u.bug("Attempted to include map, but u.gapi_key is missing");
 		}
-		window._mapsiframe.contentWindow.field = this;
-		u.as(window._mapsiframe, "left", (u.absX(this.bn_geolocation)+this.bn_geolocation.offsetWidth+10)+"px");
-		u.as(window._mapsiframe, "top", (u.absY(this.bn_geolocation) + (this.bn_geolocation.offsetHeight/2) -(window._mapsiframe.offsetHeight/2))+"px");
 	}
 	field.updateMap = function() {
-		if(window._mapsiframe && window._mapsiframe.contentWindow && window._mapsiframe.contentWindow._map_loaded) {
-			window._mapsiframe.contentWindow.centerMap(this.lat_input.val(), this.lon_input.val());
+		if(this.iframe_maps && this.iframe_maps.contentWindow && this.iframe_maps.contentWindow._map_loaded) {
+			this.iframe_maps.contentWindow.centerMap(this.lat_input.val(), this.lon_input.val());
 		}
 	}
 	field.moveMap = function(event) {
@@ -5315,9 +7010,9 @@ Util.Form.location = function(field) {
 	}
 	field.hideMap = function() {
 		u.t.resetTimer(this.t_hide_map);
-		if(window._mapsiframe) {
-			document.body.removeChild(window._mapsiframe);
-			window._mapsiframe = null;
+		if(this.iframe_maps) {
+			this.removeChild(this.iframe_maps);
+			delete this.iframe_maps;
 		}
 	}
 	field._end_move_map = function(event) {
@@ -5341,7 +7036,10 @@ Util.Form.location = function(field) {
 		this.field.showMap();
 	}
 	field.lat_input.blurred = field.lon_input.blurred = function() {
-		this.field.t_hide_map = u.t.setTimer(this.field, this.field.hideMap, 800);
+		this.field.startHideTimer();
+	}
+	field.startHideTimer = function() {
+		this.t_hide_map = u.t.setTimer(this, this.hideMap, 800);
 	}
 	field.bn_geolocation = u.ae(field, "div", {"class":"geolocation", "title":"Select current location"});
 	field.bn_geolocation.field = field;
@@ -5392,19 +7090,6 @@ Util.Form.customInit["dropdown"] = function(field) {
 	field.input.field = field;
 	field._value_select = function(value) {
 		if(value !== undefined) {
-			if(value.match(/^new::/)) {
-				if(!this.field.new_option) {
-					this.field.new_option = document.createElement("option");
-					this.add(this.field.new_option);
-				}
-				var text = value.replace(/^new::/, "");
-				this.field.new_option.value = value;
-				this.field.new_option.text = text;
-				this.selectedIndex = this.options.length-1;
-				u.f.validate(this);
-				this.field.virtual_input.val(text);
-				return this.selectedIndex;
-			}
 			var i, option;
 			for(i = 0; i < this.options.length; i++) {
 				option = this.options[i];
@@ -5414,6 +7099,18 @@ Util.Form.customInit["dropdown"] = function(field) {
 					this.field.virtual_input.val(option.text);
 					return i;
 				}
+			}
+			if(value) {
+				if(!this.field.new_option) {
+					this.field.new_option = document.createElement("option");
+					this.add(this.field.new_option);
+				}
+				this.field.new_option.value = value;
+				this.field.new_option.text = value;
+				this.selectedIndex = this.options.length-1;
+				u.f.validate(this);
+				this.field.virtual_input.val(value);
+				return this.selectedIndex;
 			}
 			if(value === "") {
 				this.selectedIndex = -1;
@@ -5448,11 +7145,9 @@ Util.Form.customInit["dropdown"] = function(field) {
 				if(option.option_text == value) {
 					u.ac(this, "selection");
 					this.field.selected_option = option;
-					this.field.input.dispatchEvent(new Event("change"));
 					return;
 				}
 			}
-			this.field.input.dispatchEvent(new Event("change"));
 		}
 		else {
 			return u.text(this);
@@ -5539,10 +7234,11 @@ Util.Form.customInit["dropdown"] = function(field) {
 			this.field.blur_event_id = u.e.addWindowStartEvent(this, this._blur);
 		}
 		this.field.is_focused = true;
+		this.field.input.is_focused = true;
 		this.is_focused = true;
 		u.ac(this.field, "focus");
 		u.ac(this, "focus");
-		u.ac(this.field.virtual_input, "focus");
+		u.ac(this.field.input, "focus");
 		u.as(this.field, "zIndex", this._form._focus_z_index);
 		u.f.positionHint(this.field);
 		this.field.activateSearchCursor();
@@ -5560,12 +7256,13 @@ Util.Form.customInit["dropdown"] = function(field) {
 		if(!u.contains(this.field, event.target)) {
 			u.e.removeWindowStartEvent(this, this.field.blur_event_id);
 			this.field.is_focused = false;
+			this.field.input.is_focused = false;
 			this.is_focused = false;
 			u.rc(this.field, "focus");
 			u.rc(this, "focus");
-			u.rc(this.field.virtual_input, "focus");
+			u.rc(this.field.input, "focus");
 			u.as(this.field, "zIndex", this.field._base_z_index);
-			this._used = true;
+			this.field.input._used = true;
 			this.field._show_all = false;
 			this.field.updateDropdownValue();
 			this.field.hideOptions();
@@ -5582,6 +7279,10 @@ Util.Form.customInit["dropdown"] = function(field) {
 		}
 	}
 	u.e.addEvent(field.virtual_input, "focus", field.virtual_input._focus);
+	if(u.e.event_support != "touch") {
+		u.e.addEvent(field.virtual_input, "mouseenter", u.f._mouseenter.bind(field.input));
+		u.e.addEvent(field.virtual_input, "mouseleave", u.f._mouseleave.bind(field.input));
+	}
 	field.bn_dropdown = u.ae(virtual_input_wrapper, "div", {"class": "button"});
 	field.bn_dropdown.arrow = u.svg({
 		"name":"arrow",
@@ -5643,9 +7344,10 @@ Util.Form.customInit["dropdown"] = function(field) {
 	}
 	field.showOptions = function() {
 		u.ass(this.dropdown_options, {
-			transition: "all 0.3s ease-in-out",
+			transition: "all 0.2s ease-in-out",
 			height: this.dropdown_options_list.offsetHeight + "px"
 		});
+		u.ac(this, "open");
 		this.is_expanded = true;
 	}
 	field.hideOptions = function() {
@@ -5656,9 +7358,10 @@ Util.Form.customInit["dropdown"] = function(field) {
 				}
 			}
 			u.ass(this.dropdown_options, {
-				transition: "all 0.2s ease-in-out",
+				transition: "all 0.1s ease-in-out",
 				height: "0px"
 			});
+			u.rc(this, "open");
 			this.is_expanded = false;
 		}
 		else if(fun(this.optionsHidden)) {
@@ -5716,11 +7419,11 @@ Util.Form.customInit["dropdown"] = function(field) {
 	}
 	field.showHighlighedOption = function() {
 		if(this.highlighted_option) {
-			if(this.highlighted_option.offsetTop + this.highlighted_option.offsetHeight > this.dropdown_options.offsetHeight + this.dropdown_options.scrollTop) {
-				this.dropdown_options.scrollTop = (this.highlighted_option.offsetTop + this.highlighted_option.offsetHeight) - this.dropdown_options.offsetHeight;
+			if(this.highlighted_option.offsetTop + this.highlighted_option.offsetHeight > this.dropdown_options_list.offsetHeight + this.dropdown_options_list.scrollTop) {
+				this.dropdown_options_list.scrollTop = (this.highlighted_option.offsetTop + this.highlighted_option.offsetHeight) - this.dropdown_options_list.offsetHeight;
 			}
-			else if(this.highlighted_option.offsetTop < this.dropdown_options.scrollTop) {
-				this.dropdown_options.scrollTop = this.highlighted_option.offsetTop;
+			else if(this.highlighted_option.offsetTop < this.dropdown_options_list.scrollTop) {
+				this.dropdown_options_list.scrollTop = this.highlighted_option.offsetTop;
 			}
 		}
 	}
@@ -5752,7 +7455,7 @@ Util.Form.customInit["dropdown"] = function(field) {
 		}
 		else {
 			var value = this.virtual_input.val();
-			var value_reg_exp = new RegExp("(" + value + ")", "gi");
+			var value_reg_exp = new RegExp("(" + RegExp.escape(value) + ")", "gi");
 			for(i = 0; i < this.dropdown_options.nodes.length; i++) {
 				node = this.dropdown_options.nodes[i];
 				if(value && node.option_text.match(value_reg_exp) && this.selected_option != node) {
@@ -5800,7 +7503,7 @@ Util.Form.customInit["dropdown"] = function(field) {
 			this.input.val(this.selected_option.option_value);
 		}
 		else if(value) {
-			this.input.val("new::"+value);
+			this.input.val(value);
 		}
 		else {
 			this.input.val("");
@@ -5809,7 +7512,7 @@ Util.Form.customInit["dropdown"] = function(field) {
 	}
 	field.addOption = function (node) {
 		if(node.text) {
-			var li = u.ae(this.dropdown_options_list, "li", {"class": (!node.value ? "default" : ""), "html": node.text});
+			var li = u.ae(this.dropdown_options_list, "li", {"class": "option"+(!node.value ? " default" : ""), "html": node.text});
 			li.field = this;
 			li.option_value = node.value;
 			li.option_text = node.text;
@@ -5844,9 +7547,10 @@ Util.Form.customInit["dropdown"] = function(field) {
 	field.loadOptions();
 }
 Util.Form.customValidate["dropdown"] = function(iN) {
-	if (iN.val() !== "") {
+	if(iN.val() !== "" && !iN.custom_error) {
 		u.f.inputIsCorrect(iN);
-	} else {
+	}
+	else {
 		u.f.inputHasError(iN);
 	}
 }
@@ -5917,6 +7621,89 @@ Util.Form.customBuild["dropdown"] = function(node, _options) {
 		}
 	}
 	return field;
+}
+Util.Form.customInit["range"] = function(field) {
+	field.type = "range";
+	field.input = u.qs("input", field);
+	field.input._form = field._form;
+	field.input.label = u.qs("label[for='"+field.input.id+"']", field);
+	field.input.field = field;
+	field.input.val = u.f._value;
+	field._virtual_input_wrapper = u.ae(field, "div", {"class":"virtual"});
+	field.insertBefore(field._virtual_input_wrapper, field.input);
+	field._virtual_input = u.ae(field._virtual_input_wrapper, "div", {"class":"input", "contentEditable":"true"});
+	field.min = field.input.getAttribute("min");
+	field.max = field.input.getAttribute("max");
+	field.postfix = field.input.getAttribute("postfix");
+	field.locale = field.input.getAttribute("locale") || document.documentElement.lang;
+	field._min = u.ae(field._virtual_input_wrapper, "div", {"class":"min", "html": field.min + (field.postfix ? " "+field.postfix : "")});
+	field._max = u.ae(field._virtual_input_wrapper, "div", {"class":"max", "html": field.max + (field.postfix ? " "+field.postfix : "")});
+	field._virtual_input._form = field._form;
+	field._virtual_input.field = field;
+	field._input_range_updated = function() {
+		var range_value = this.val();
+		var formatted_range = Number(range_value).toLocaleString(this.field.locale) + (this.field.postfix ? " "+this.field.postfix : "");
+		this.field._virtual_input.innerHTML = formatted_range;
+	}
+	field._virtual_input_keydown = function(event) {
+		if (event.keyCode == 13) {
+			u.e.kill(event);
+		}
+	}
+	field._virtual_input_updated = function(event) {
+		var range_value = this.innerHTML.replace(/[\., a-zA-Z\(\)\;\$\<\>]+/g, "");
+		if(!range_value) {
+			range_value = this.field.min;
+		}
+		this.field.input.val(range_value);
+		u.f._updated.bind(this.field.input)(event);
+	}
+	field._virtual_input_blurred = function() {
+		u.rc(this.field, "focus");
+		u.rc(this, "focus");
+		var range_value = Number(this.innerHTML.replace(/[\., a-zA-Z\(\)\;\$\<\>]+/g, ""));
+		var min = this.field.input.getAttribute("min");
+		var max = this.field.input.getAttribute("max");
+		if(range_value < this.field.min) {
+			range_value = this.field.min;
+		}
+		else if(range_value > this.field.max) {
+			range_value = this.field.max;
+		}
+		var formatted_price = Number(range_value).toLocaleString(this.field.locale) + (this.field.postfix ? " "+this.field.postfix : "");
+		this.innerHTML = formatted_price;
+	}
+	field._virtual_input_focused = function() {
+		u.ac(this.field, "focus");
+		u.ac(this, "focus");
+		var range_value = this.innerHTML.replace(/[\., a-zA-Z\(\)\;\$\<\>]+/g, "");
+		this.innerHTML = range_value;
+		var selection = window.getSelection();
+		var range = document.createRange();
+		range.selectNodeContents(this);
+		selection.removeAllRanges();
+		selection.addRange(range);
+	}
+	u.e.addEvent(field._virtual_input, "keydown", field._virtual_input_keydown);
+	u.e.addEvent(field._virtual_input, "input", field._virtual_input_updated);
+	u.e.addEvent(field._virtual_input, "blur", field._virtual_input_blurred);
+	u.e.addEvent(field._virtual_input, "focus", field._virtual_input_focused);
+	u.e.addEvent(field.input, "input", field._input_range_updated);
+	u.e.addEvent(field.input, "change", field._input_range_changed);
+	u.e.addEvent(field.input, "input", u.f._updated);
+	u.e.addEvent(field.input, "change", u.f._changed);
+	u.f.activateInput(field.input);
+	field._input_range_updated.bind(field.input)();
+}
+Util.Form.customValidate["range"] = function(iN) {
+	if(
+		!isNaN(iN.val())
+	) {
+		u.f.inputIsCorrect(iN);
+	}
+	else {
+		u.f.inputHasError(iN);
+	}
 }
 Util.absoluteX = u.absX = function(node) {
 	if(node.offsetParent) {
@@ -6142,24 +7929,30 @@ Util.Keyboard = u.k = new function() {
 		u.k.catchKey(event);
 	}
 	this.addKey = function(node, key, _options) {
-		node.callback_keyboard = "clicked";
-		node.metakey_required = true;
+		var shortcut = {"node": node};
+		shortcut.callback_keyboard = "clicked";
+		shortcut.metakey_required = true;
+		shortcut.focus_required = false;
+		shortcut.value = false;
 		if(obj(_options)) {
 			var argument;
 			for(argument in _options) {
 				switch(argument) {
-					case "callback"		: node.callback_keyboard	= _options[argument]; break;
-					case "metakey"		: node.metakey_required		= _options[argument]; break;
+					case "callback"		: shortcut.callback_keyboard	= _options[argument]; break;
+					case "metakey"		: shortcut.metakey_required		= _options[argument]; break;
+					case "focused"		: shortcut.focus_required		= _options[argument]; break;
+					case "value"		: shortcut.value				= _options[argument]; break;
 				}
 			}
 		}
+		var key_index = key.toString().toUpperCase();
 		if(!this.shortcuts.length) {
 			u.e.addEvent(document, "keydown", this.onkeydownCatcher);
 		}
-		if(!this.shortcuts[key.toString().toUpperCase()]) {
-			this.shortcuts[key.toString().toUpperCase()] = new Array();
+		if(!this.shortcuts[key_index]) {
+			this.shortcuts[key_index] = new Array();
 		}
-		this.shortcuts[key.toString().toUpperCase()].push(node);
+		this.shortcuts[key_index].push(shortcut);
 	}
 	this.catchKey = function(event) {
 		event = event ? event : window.event;
@@ -6167,16 +7960,45 @@ Util.Keyboard = u.k = new function() {
 		if(event.keyCode == 27) {
 			key = "ESC";
 		}
+		else if(event.keyCode == 38) {
+			key = "UP";
+		}
+		else if(event.keyCode == 39) {
+			key = "RIGHT";
+		}
+		else if(event.keyCode == 40) {
+			key = "DOWN";
+		}
+		else if(event.keyCode == 37) {
+			key = "LEFT";
+		}
+		else if(event.keyCode == 13) {
+			key = "ENTER";
+		}
+		else if(event.keyCode == 9) {
+			key = "TAB";
+		}
+		else if(event.keyCode == 8) {
+			key = "DELETE";
+		}
+		else if(event.keyCode == 171) {
+			key = "+";
+		}
 		if(this.shortcuts[key]) {
-			var nodes, node, i;
-			nodes = this.shortcuts[key];
-			for(i = 0; i < nodes.length; i++) {
-				node = nodes[i];
-				if(u.contains(document.body, node)) {
-					if(node.offsetHeight && ((event.ctrlKey || event.metaKey) || (!node.metakey_required || key == "ESC"))) {
-						u.e.kill(event);
-						if(fun(node[node.callback_keyboard])) {
-							node[node.callback_keyboard](event);
+			var shortcuts, shortcut, i;
+			shortcuts = this.shortcuts[key];
+			for(i = 0; i < shortcuts.length; i++) {
+				shortcut = shortcuts[i];
+				if(u.contains(document.body, shortcut.node)) {
+					if(shortcut.node.offsetHeight && ((event.ctrlKey || event.metaKey) || (!shortcut.metakey_required || key == "ESC"))) {
+						if(!shortcut.focus_required || u.containsOrIs(shortcut.node, event.target)) {
+							u.e.kill(event);
+							if(fun(shortcut.callback_keyboard)) {
+								shortcut.callback_keyboard(event, shortcut.value);
+							}
+							else if(fun(shortcut.node[shortcut.callback_keyboard])) {
+								shortcut.node[shortcut.callback_keyboard](event, shortcut.value);
+							}
 						}
 					}
 				}
@@ -6190,6 +8012,15 @@ Util.Keyboard = u.k = new function() {
 						i--;
 					}
 				}
+			}
+		}
+	}
+	this.removeKey = function(node, key) {
+		var key_index = key.toString().toUpperCase();
+		if(this.shortcuts && this.shortcuts[key_index]) {
+			var index = u.arrayKeyValue(this.shortcuts[key_index], "node", node);
+			if(index !== false) {
+				this.shortcuts[key_index].splice(index, 1);
 			}
 		}
 	}
@@ -6831,6 +8662,137 @@ u.objectValues = function(obj) {
 		}
 	}
 	return values;
+}
+u.arrayKeyValue = function(array, key, value) {
+	var i, object;
+	if(array && array.length) {
+		for(i = 0; i < array.length; i++) {
+			object = array[i];
+			if(obj(object) && object[key] === value) {
+				return i
+			}
+		}
+	}
+	return false;
+}
+u.overlay = function (_options) {
+	var title = "Overlay";
+	var drag = true;
+	var width = 400;
+	var height = 400;
+	var content_scroll = false;
+	var classname = "";
+	var esc_to_close = false;
+	if(obj(_options)) {
+		var _argument;
+		for(_argument in _options) {
+			switch(_argument) {
+				case "title"            : title             = _options[_argument]; break;
+				case "drag"             : drag              = _options[_argument]; break;
+				case "class"            : classname         = _options[_argument]; break;
+				case "width"            : width             = _options[_argument]; break;
+				case "height"           : height            = _options[_argument]; break;
+				case "content_scroll"   : content_scroll    = _options[_argument]; break;
+				case "esc"              : esc_to_close      = _options[_argument]; break;
+			}
+		}
+	}
+	if (width > 500) {
+		classname = " large " + classname;
+	}
+	else {
+		classname = " small " + classname;
+	}
+	if(content_scroll) {
+		classname += "content_scroll"
+	}
+	var overlay = u.ae(document.body, "div", {
+		"class": "overlay" + classname, 
+		"tabindex": "-1"
+	});
+	overlay.protection = u.ae(document.body, "div", {
+		"class": "overlay_protection"
+	});
+	u.ass(overlay, {
+		"opacity": 0,
+		"width": width + "px",
+		"height": height + "px",
+		"left": ((u.browserW() - width) / 2) + "px",
+		"top": ((u.browserH() - height) / 2) + "px",
+	});
+	overlay.w = width;
+	overlay.h = height;
+	if (window._overlay_stack_index) {
+		u.ass(overlay.protection, { "z-index": window._overlay_stack_index});
+		u.ass(overlay, { "z-index": window._overlay_stack_index + 1 });
+	}
+	window._overlay_stack_index = Number(u.gcs(overlay, "z-index")) + 2;
+	u.as(document.body, "overflow", "hidden");
+	overlay._resized = function (event) {
+		u.ass(this, {
+			"left": ((u.browserW() - this.w) / 2) + "px",
+			"top": ((u.browserH() - this.h) / 2) + "px",
+		});
+		u.ass(this.div_content, {
+			"height": ((this.offsetHeight - this.div_header.offsetHeight) - this.div_footer.offsetHeight - parseInt(u.gcs(this, "border-bottom")) - parseInt(u.gcs(this, "border-top"))) + "px"
+		});
+		if(fun(this.resized)) {
+			this.resized(event);
+		}
+	}
+	u.e.addWindowEvent(overlay, "resize", overlay._resized);
+	overlay.div_header = u.ae(overlay, "div", {class:"header"});
+	if(title) {
+		overlay.div_header.h2 = u.ae(overlay.div_header, "h2", {html: title});
+		overlay.div_header.overlay = overlay;
+	}
+	overlay.div_content = u.ae(overlay, "div", {class: "content"});
+	overlay.div_content.overlay = overlay;
+	overlay.div_footer = u.ae(overlay, "div", {class: "footer"});
+	overlay.div_footer.overlay = overlay;
+	if (drag) {
+		u.e.drag(overlay.div_header, overlay.div_header);
+		overlay._x = 0;
+		overlay._y = 0;
+		overlay.div_header.moved = function (event) {
+			var new_x = this.overlay._x + this.current_x;
+			var new_y = this.overlay._y + this.current_y;
+			u.ass(this.overlay, {
+				"transform": "translate(" + new_x + "px, " + new_y + "px)",
+			});
+		}
+		overlay.div_header.dropped = function (event) {
+			this.overlay._x += this.current_x;
+			this.overlay._y += this.current_y;
+		}
+	}
+	overlay.close = function (event) {
+		if(this.esc_to_close && obj(u.k)) {
+			u.k.removeKey(this.x_close, "ESC");
+		}
+		u.as(document.body, "overflow", "auto");
+		document.body.removeChild(this);
+		document.body.removeChild(this.protection);
+		if(fun(this.closed)) {
+			this.closed(event);
+		}
+	}
+	overlay.x_close = u.ae(overlay.div_header, "div", {class: "close"});
+	overlay.x_close.overlay = overlay;
+	u.ce(overlay.x_close);
+	overlay.x_close.clicked = function (event) {
+		this.overlay.close(event);
+	}
+	if(esc_to_close && obj(u.k)) {
+		overlay.esc_to_close;
+		u.k.addKey(overlay.x_close, "ESC");
+	}
+	overlay._resized();
+	u.ass(overlay, {
+		"transition": "opacity .4s ease-in-out .1s",
+		"opacity": 1,
+	});
+	return overlay;
 }
 u.preloader = function(node, files, _options) {
 	var callback_preloader_loaded = "loaded";
@@ -7656,11 +9618,15 @@ u.sortable = function(scope, _options) {
 		}
 		scope.getNodeOrder = function(_options) {
 			var class_var = "item_id";
+			var data_attribute = false;
+			var node_property = false;
 			if(obj(_options)) {
 				var _argument;
 				for(_argument in _options) {
 					switch(_argument) {
-						case "class_var"			: class_var 		= _options[_argument]; break;
+						case "class_var"			: class_var 				= _options[_argument]; break;
+						case "data_attribute"		: data_attribute 			= _options[_argument]; break;
+						case "node_property"		: node_property 			= _options[_argument]; break;
 					}
 				}
 			}
@@ -7669,7 +9635,15 @@ u.sortable = function(scope, _options) {
 			var i, node, id;
 			for(i = 0; i < this.draggable_nodes.length; i++) {
 				node = this.draggable_nodes[i];
-				id = u.cv(node, class_var);
+				if(node_property) {
+					id = node[node_property];
+				}
+				else if(data_attribute) {
+					id = node.getAttribute("data-"+data_attribute);
+				}
+				else {
+					id = u.cv(node, class_var);
+				}
 				if(id) {
 					order.push(id);
 				}
@@ -8568,7 +10542,7 @@ Util.Modules["collapseHeader"] = new function() {
 		u.ac(div, "togglable");
 		div._toggle_header = u.qs("h2,h3,h4", div);
 		if(div._toggle_header) {
-			u.wc(div, "div", {"class":"togglable_content"});
+			div.div_togglable_content = u.wc(div, "div", {"class":"togglable_content"});
 			u.ie(div, div._toggle_header);
 			div._toggle_header.div = div;
 			u.e.click(div._toggle_header);
@@ -8656,14 +10630,14 @@ u.defaultFilters = function(div) {
 			this._tags = u.ie(div.div_filter, "ul", {"class":"tags"});
 			for(i = 0; i < tags.length; i++) {
 				tag = tags[i];
-				if((!this.filter_tag_contexts || this.filter_tag_contexts.match(tag.context)) && used_tags.indexOf(tag.context+":"+tag.value) == -1) {
+				if((!this.filter_tag_contexts || this.filter_tag_contexts.match('(^|,)'+tag.context+'($|,)')) && used_tags.indexOf(tag.context+":"+tag.value) == -1) {
 					used_tags.push(tag.context+":"+tag.value);
 				}
 			}
 			used_tags.sort();
 			for(i = 0; i < used_tags.length; i++) {
 				tag = used_tags[i];
-				li = u.ae(this._tags, "li", {"html":tag});
+				li = u.ae(this._tags, "li", {"class":"tag", "html":tag});
 				li.tag = tag.toLowerCase();
 				li.div_filter = div.div_filter;
 				if(this.filter_tags && this.filter_tags.match('(^|;)'+li.tag+'(;|$)')) {
@@ -8747,8 +10721,20 @@ u.defaultFilters = function(div) {
 		}
 	}
 }
-u.defaultSortableList = function(list) {
-	list.div.save_order_url = list.div.getAttribute("data-item-order");
+u.defaultSortableList = function(list, _options) {
+	u.bug("defaultSortableList", list, _options);
+	var save_order_url = "item-order";
+	list.item_id_data_attribute = false;
+	if(obj(_options)) {
+		var _argument;
+		for(_argument in _options) {
+			switch(_argument) {
+				case "save_order_url"				: save_order_url					= _options[_argument]; break;
+				case "item_id_data_attribute"		: list.item_id_data_attribute		= _options[_argument]; break;
+			}
+		}
+	}
+	list.div.save_order_url = list.div.getAttribute("data-"+save_order_url);
 	if(list.div.save_order_url && list.div.csrf_token) {
 		for(i = 0; node = list.div.nodes[i]; i++) {
 			u.ac(node, "draggable");
@@ -8759,7 +10745,12 @@ u.defaultSortableList = function(list) {
 		u.sortable(list, {"targets":".items", "draggables":".draggable"});
 		list.picked = function() {}
 		list.dropped = function() {
-			var order = this.getNodeOrder();
+			var options = {};
+			if(this.item_id_data_attribute) {
+				options["data_attribute"] = this.item_id_data_attribute;
+			}
+			u.bug("dropped", this.item_id_data_attribute, options);
+			var order = this.getNodeOrder(options);
 			this.orderResponse = function(response) {
 				page.notify(response);
 			}
@@ -8791,80 +10782,193 @@ u.enableTagging = function(node) {
 	}
 }
 u.activateTagging = function(node) {
-	if(node._text) {
+	if(node.div_togglable_content) {
+		node._tag_options = u.ae(node.div_togglable_content, "div", {"class":"tagoptions"});
+	}
+	else if(node._text) {
 		node._tag_options = u.ae(node._text, "div", {"class":"tagoptions"});
 	}
 	else {
 		node._tag_options = u.ae(node, "div", {"class":"tagoptions"});
 	}
-	node._tags_context = node._tags.getAttribute("data-context");
-	node._tag_form = u.f.addForm(node._tag_options, {"action": node.data_div.add_tag_url});
-	u.f.addField(node._tag_form, {"type":"hidden", "name":"csrf-token", "value":node.data_div.csrf_token});
-	var fieldset = u.f.addFieldset(node._tag_form);
-	u.f.addField(fieldset, {
-		"name":"tags", 
-		"value":"", 
-		"id":"tag_input_"+node._item_id, 
-		"label":"Tag", 
-		"hint_message":"Type to filter existing tags or add a new tag", 
-		"error_message":"Tag must conform to tag value: context:value", 
-		"pattern":(node._tags_context ? "^("+node._tags_context.split(/,|;/).join("|")+")\:[^$]+" : "[^$]+\:[^$]+")
-	});
-	u.f.addAction(node._tag_form, {"class":"button primary", "value":"Add new tag"});
-	u.f.init(node._tag_form);
-	node._tag_form.node = node;
-	node._tag_form.inputs["tags"].updated = function() {
-		if(this._form.node._new_tags) {
-			var tags = u.qsa(".tag", this.form.node._new_tags);
-			var i, tag;
-			for(i = 0; tag = tags[i]; i++) {
-				if(u.text(tag).toLowerCase().match(this.val().toLowerCase())) {
-					u.as(tag, "display", "inline-block");
-				}
-				else {
-					u.as(tag, "display", "none");
-				}
-			}
+	node.resetTagList = function() {
+		var item_tags = u.qsa("li:not(.add,.empty)", node._tags);
+		var i, tag;
+		for(i = 0; i < item_tags.length; i++) {
+			tag = item_tags[i];
+			tag.clicked();
 		}
 	}
-	node._tag_form.submitted = function(iN) {
-		this.response = function(response) {
-			page.notify(response);
-			if(response.cms_status == "success") {
-				this.inputs["tags"].val("");
-				this.inputs["tags"].updated();
-				this.inputs["tags"].focus();
-				var new_tag = response.cms_object;
-				var i, tag_node;
-				var new_tags = u.qsa("li", this.node._new_tags);
-				for(i = 0; tag_node = new_tags[i]; i++) {
-					if(tag_node._id == new_tag.tag_id) {
-						u.ae(this.node._tags, tag_node);
-						return;
+	var label_available = node.getAttribute("data-label-available") || "Existing tags";
+	var label_no_available = node.getAttribute("data-label-no-available") || "No tags available";
+	if(!u.hc(node, "select_only")) {
+		node._tag_form = u.f.addForm(node._tag_options, {"action": node.data_div.add_tag_url});
+		node._tag_form.node = node;
+		u.f.addField(node._tag_form, {"type":"hidden", "name":"csrf-token", "value":node.data_div.csrf_token});
+		var context_input_label = node.getAttribute("data-context-input-label") || "Context";
+		var value_input_label = node.getAttribute("data-value-input-label") || "Value";
+		var context_input_hint_message = node.getAttribute("data-context-input-hint-message") || "Context value";
+		var context_input_error_message = node.getAttribute("data-context-input-error-message") || "Lowercase letters only.";
+		var value_input_hint_message = node.getAttribute("data-value-input-hint-message") || "Tag value";
+		var value_input_error_message = node.getAttribute("data-value-input-error-message") || "Context:value combi must be unique.";
+		var button_text = node.getAttribute("data-button-text") || "Add new tag";
+		// 
+		var fieldset = u.f.addFieldset(node._tag_form);
+		if(node.single_context) {
+			u.f.addField(fieldset, {
+				"type": "output",
+				"value": node.tag_contexts[0],
+				"label": context_input_label,
+				"hint_message": context_input_hint_message, 
+				"error_message": context_input_error_message, 
+			});
+		}
+		else if(node.tag_contexts.length) {
+			var i, tag_context, options = [];
+			for(i = 0; i < node.tag_contexts.length; i++) {
+				tag_context = node.tag_contexts[i];
+				options.push({"text":tag_context, "value":tag_context});
+			}
+			u.f.addField(fieldset, {
+				"name": "tag_context",
+				"type": "select",
+				"options": options,
+				"label": context_input_label,
+				"hint_message": context_input_hint_message, 
+				"error_message": context_input_error_message, 
+			});
+		}
+		else {
+			u.f.addField(fieldset, {
+				"name": "tag_context",
+				"type": "string",
+				"pattern": "[a-z]+",
+				"label": context_input_label,
+				"hint_message": context_input_hint_message, 
+				"error_message": context_input_error_message, 
+			});
+		}
+		u.ae(fieldset, "span", {"class":"colon", "html": ":"});
+		u.f.addField(fieldset, {
+			"name": "tag_value", 
+			"class": "newtag",
+			"value": "", 
+			"id": "tag_input_"+node._item_id, 
+			"label": value_input_label, 
+			"hint_message": value_input_hint_message, 
+			"error_message": value_input_error_message, 
+			"pattern": "[^\:]+",
+		});
+		u.f.addAction(node._tag_form, {"class": "button primary", "value": button_text});
+		Util.Form.customValidate["newtag"] = function(iN) {
+			var existing_tags = [];
+			var i, tag;
+			for(i = 0; i < iN._form.node.data_div.all_tags.length; i++) {
+				tag = iN._form.node.data_div.all_tags[i];
+				existing_tags.push(tag["context"]+":"+tag["value"]);
+			}
+			pattern = iN.getAttribute("pattern");
+			tag = (iN._form.inputs["tag_context"] ? iN._form.inputs["tag_context"].val() : iN._form.node.tag_contexts[0]) + ":" + iN.val();
+			if(
+				iN.val() &&
+				!tag.match("^("+existing_tags.join("|")+")$") && 
+				(!pattern || iN.val().match("^"+pattern+"$"))
+			) {
+				u.f.inputIsCorrect(iN);
+			}
+			else {
+				u.f.inputHasError(iN);
+			}
+		}
+		u.f.init(node._tag_form);
+		node._tag_form.node = node;
+		if(node._tag_form.inputs["tag_context"]) {
+			node._tag_form.inputs["tag_context"].updated = function() {
+				this._form.filterTags();
+			}
+		}
+		node._tag_form.inputs["tag_value"].updated = function() {
+			this._form.filterTags();
+		}
+		node._tag_form.filterTags = function() {
+			if(this.node._new_tags) {
+				var context = this.inputs["tag_context"] ? this.inputs["tag_context"].val() : "";
+				var value = this.inputs["tag_value"].val();
+				var tags = u.qsa(".tag", this.node._new_tags);
+				var i;
+				for(i = 0; i < tags.length; i++) {
+					tag = tags[i];
+					if((!context || tag._context.toLowerCase().match('^'+context)) && (!value || tag._value.toLowerCase().match(value))) {
+						u.as(tag, "display", "inline-block");
+					}
+					else {
+						u.as(tag, "display", "none");
 					}
 				}
-				this.node.data_div.all_tags.push({
-					"id":new_tag.tag_id, 
-					"context":new_tag.context, 
-					"value":new_tag.value
-				});
-				tag_node = u.ae(this.node._tags, "li", {"class":"tag "+new_tag.context});
-				u.ae(tag_node, "span", {"class":"context", "html":new_tag.context});
-				u.ae(tag_node, document.createTextNode(":"));
-				u.ae(tag_node, "span", {"class":"value", "html":new_tag.value});
-				tag_node._context = new_tag.context;
-				tag_node._value = new_tag.value;
-				tag_node._id = new_tag.tag_id;
-				tag_node.node = this.node;
-				u.activateTag(tag_node);
 			}
 		}
-		u.request(this, this.action+"/"+this.node._item_id, {"method":"post", "data" : this.getData()});
+		node._tag_form.submitted = function(iN) {
+			this.response = function(response) {
+				page.notify(response);
+				if(response.cms_status == "success") {
+					this.reset();
+					this.filterTags();
+					if(this.inputs["tag_context"]) {
+						this.inputs["tag_context"].focus();
+					}
+					else {
+						this.inputs["tag_value"].focus();
+					}
+					if(this.node.tag_limit === "1") {
+						this.node.resetTagList();
+					}
+					var new_tag = response.cms_object;
+					var i, tag_node;
+					var new_tags = u.qsa("li", this.node._new_tags);
+					for(i = 0; tag_node = new_tags[i]; i++) {
+						if(tag_node._id == new_tag.tag_id) {
+							this.node._tags.insertBefore(tag_node, this.node._bn_add);
+							return;
+						}
+					}
+					this.node.data_div.all_tags.push({
+						"id":new_tag.tag_id, 
+						"context":new_tag.context, 
+						"value":new_tag.value
+					});
+					tag_node = u.ae(this.node._tags, "li", {"class":"tag "+new_tag.context});
+					u.ae(tag_node, "span", {"class":"context", "html":new_tag.context});
+					u.ae(tag_node, document.createTextNode(":"));
+					u.ae(tag_node, "span", {"class":"value", "html":new_tag.value});
+					tag_node._context = new_tag.context;
+					tag_node._value = new_tag.value;
+					tag_node._id = new_tag.tag_id;
+					tag_node.node = this.node;
+					this.node._tags.insertBefore(tag_node, this.node._bn_add);
+					u.activateTag(tag_node);
+				}
+			}
+			var data = this.getData();
+			if(this.node.single_context) {
+				data.set("tags", this.node.tag_contexts[0]+":"+data.get("tag_value"));
+			}
+			else {
+				data.set("tags", data.get("tag_context")+":"+data.get("tag_value"));
+			}
+			u.request(this, this.action+"/"+this.node._item_id, {"method": "post", "data": data});
+		}
+		if(node._tag_form.inputs["tag_context"]) {
+			node._tag_form.inputs["tag_context"].focus();
+		}
+		else {
+			node._tag_form.inputs["tag_value"].focus();
+		}
 	}
-	node._tag_form.inputs["tags"].focus();
-	node._new_tags = u.ae(node._tag_options, "ul", {"class":"tags"});
+	u.ae(node._tag_options, "label", {"class": "tags", "html": label_available});
+	node._new_tags = u.ae(node._tag_options, "ul", {"class": "tags"});
+	u.ae(node._new_tags, "li", {"class": "empty", "html": label_no_available});
 	var used_tags = {};
-	var item_tags = u.qsa("li:not(.add)", node._tags);
+	var item_tags = u.qsa("li:not(.add,.empty)", node._tags);
 	var i, tag_node, tag, context, value;
 	for(i = 0; tag_node = item_tags[i]; i++) {
 		tag_node._context = u.qs(".context", tag_node).innerHTML;
@@ -8898,6 +11002,15 @@ u.activateTagging = function(node) {
 			u.activateTag(tag_node);
 		}
 	}
+	u.updateTagListState(node._new_tags);
+}
+u.updateTagListState = function(list) {
+	if(u.qs("li:not(.empty)", list)) {
+		u.ac(list, "has_options");
+	}
+	else {
+		u.rc(list, "has_options");
+	}
 }
 u.activateTag = function(tag_node) {
 	u.e.click(tag_node);
@@ -8909,6 +11022,7 @@ u.activateTag = function(tag_node) {
 					if(response.cms_status == "success") {
 						u.ae(this.node._new_tags, this);
 					}
+					u.updateTagListState(this.node._new_tags);
 				}
 				u.request(this, this.node.data_div.delete_tag_url+"/"+this.node._item_id+"/" + this._id, {"method":"post", "data":"csrf-token=" + this.node.data_div.csrf_token});
 			}
@@ -8916,8 +11030,12 @@ u.activateTag = function(tag_node) {
 				this.response = function(response) {
 					page.notify(response);
 					if(response.cms_status == "success") {
-						u.ie(this.node._tags, this)
+						if(this.node.tag_limit === "1") {
+							this.node.resetTagList();
+						}
+						this.node._tags.insertBefore(this, this.node._bn_add);
 					}
+					u.updateTagListState(this.node._new_tags);
 				}
 				u.request(this, this.node.data_div.add_tag_url+"/"+this.node._item_id, {"method":"post", "data":"tags="+this._id+"&csrf-token=" + this.node.data_div.csrf_token});
 			}
@@ -9192,7 +11310,7 @@ Util.Modules["oneButtonForm"] = new function() {
 				u.ae(node._ob_form, "input", {"type":"hidden","name":"csrf-token", "value":csrf_token});
 				var inputs = node.getAttribute("data-inputs");
 				if(inputs) {
-					inputs = JSON.parse(inputs);
+					inputs = JSON.parse(decodeURI(inputs));
 					for(input_name in inputs) {
 						u.ae(node._ob_form, "input", {"type":"hidden","name":input_name, "value":inputs[input_name]});
 					}
@@ -9310,15 +11428,37 @@ Util.Modules["oneButtonForm"] = new function() {
 }
 
 /*beta-u-notifier.js*/
-u.notifier = function(node) {
+u.notifier = function(node, _options) {
+	node._nt_hide_delay = 4500;
+	node._nt_hide_callback = "_hide";
+	node._nt_show_callback = "_show";
+	node._nt_scrape = false;
+	if(obj(_options)) {
+		var argument;
+		for(argument in _options) {
+			switch(argument) {
+				case "hide_delay"      : node._nt_hide_delay        = _options[argument]; break;
+				case "scrape"          : node._nt_scrape            = _options[argument]; break;
+			}
+		}
+	}
 	var notifications = u.qs("div.notifications", node);
 	if(!notifications) {
-		node.notifications = u.ae(node, "div", {"id":"notifications"});
+		notifications = u.ae(node, "div", {"id":"notifications"});
 	}
-	node.notifications.hide_delay = 4500;
-	node.notifications.hide = function(node) {
-		u.a.transition(this, "all 0.5s ease-in-out");
-		u.a.translate(this, 0, -this.offsetHeight);
+	node.notifications = notifications;
+	node.notifications._hide = function() {
+		u.ass(this, {
+			"transition": "all 0.5s ease-in-out",
+			"opacity": 0,
+			"transform":"translate(0, "+(-this.offsetHeight)+"px",
+		});
+	}
+	node.notifications._show = function() {
+		u.ass(this, {
+			"transition": "all 0.2s ease-in-out",
+			"opacity": 1,
+		});
 	}
 	node.notify = function(response, _options) {
 		var class_name = "message";
@@ -9326,42 +11466,37 @@ u.notifier = function(node) {
 			var argument;
 			for(argument in _options) {
 				switch(argument) {
-					case "class"	: class_name	= _options[argument]; break;
+					case "class"       : class_name            = _options[argument]; break;
 				}
 			}
 		}
 		var output = [];
-		if(obj(response) && response.isJSON) {
-			var message = response.cms_message;
+		if(obj(response) && response.isJSON && response.cms_message) {
+			var cms_message = response.cms_message;
 			var cms_status = typeof(response.cms_status) != "undefined" ? response.cms_status : "";
-			if(obj(message)) {
-				for(type in message) {
-					if(str(message[type])) {
-						output.push(u.ae(this.notifications, "div", {"class":class_name+" "+cms_status+" "+type, "html":message[type]}));
+			var message, i;
+			if(obj(cms_message)) {
+				for(type in cms_message) {
+					if(str(cms_message[type])) {
+						output.push(u.ae(this.notifications, "div", {"class":class_name+" "+cms_status+" "+type, "html":cms_message[type]}));
 					}
-					else if(obj(message[type]) && message[type].length) {
-						var node, i;
-						for(i = 0; i < message[type].length; i++) {
-							_message = message[type][i];
-							output.push(u.ae(this.notifications, "div", {"class":class_name+" "+cms_status+" "+type, "html":_message}));
+					else if(obj(cms_message[type]) && cms_message[type].length) {
+						for(i = 0; i < cms_message[type].length; i++) {
+							message = cms_message[type][i];
+							output.push(u.ae(this.notifications, "div", {"class":class_name+" "+cms_status+" "+type, "html":message}));
 						}
 					}
 				}
 			}
-			else if(str(message)) {
-				output.push(u.ae(this.notifications, "div", {"class":class_name+" "+cms_status, "html":message}));
-			}
-			if(fun(this.notifications.show)) {
-				this.notifications.show();
+			else if(str(cms_message)) {
+				output.push(u.ae(this.notifications, "div", {"class":class_name+" "+cms_status, "html":cms_message}));
 			}
 		}
 		else if(obj(response) && response.isHTML) {
 			var login = u.qs(".scene.login form", response);
 			var messages = u.qsa(".scene div.messages p", response);
 			if(login && !u.qs("#login_overlay")) {
-				// 
-				// 
-				this.autosave_disabled = true;
+				page.autosave_disabled = true;
 				if(page.t_autosave) {
 					u.t.resetTimer(page.t_autosave);
 				}
@@ -9378,8 +11513,8 @@ u.notifier = function(node) {
 					this.response = function(response) {
 						if(response.isJSON && response.cms_status == "success") {
 							var csrf_token = response.cms_object["csrf-token"];
-							var data_vars = u.qsa("[data-csrf-token]", page);
-							var input_vars = u.qsa("[name=csrf-token]", page);
+							var data_vars = u.qsa("[data-csrf-token]");
+							var input_vars = u.qsa("[name=csrf-token]");
 							var dom_vars = u.qsa("*", page);
 							var i, node;
 							for(i = 0; i < data_vars.length; i++) {
@@ -9405,9 +11540,9 @@ u.notifier = function(node) {
 								}
 							}
 							u.as(document.body, "overflow", "auto");
-							this.overlay.node.autosave_disabled = false;
-							if(this.overlay.node._autosave_node && this.overlay.node._autosave_interval) {
-								u.t.setTimer(this.overlay.node._autosave_node, "autosave", this.overlay.node._autosave_interval);
+							page.autosave_disabled = false;
+							if(page._autosave_node && page._autosave_interval) {
+								u.t.setTimer(page._autosave_node, "autosave", page._autosave_interval);
 							}
 						}
 						else {
@@ -9424,6 +11559,7 @@ u.notifier = function(node) {
 					}
 					u.request(this, this.action, {"method":this.method, "data":this.getData()});
 				}
+				return;
 			}
 			else if(messages) {
 				for(i = 0; i < messages.length; i++) {
@@ -9432,7 +11568,577 @@ u.notifier = function(node) {
 				}
 			}
 		}
-		this.t_notifier = u.t.setTimer(this.notifications, this.notifications.hide, this.notifications.hide_delay, output);
+		else if(obj(response)) {
+			if(response.nodeName) {
+				var messages = u.qsa(".scene div.messages p", response);
+				for(i = 0; i < messages.length; i++) {
+					message = messages[i];
+					output.push(u.ae(this.notifications, "div", {"class":message.className, "html":message.innerHTML}));
+				}
+			}
+			else if(response.length) {
+				for(i = 0; i < response.length; i++) {
+					message = response[i];
+					if(obj(message) && message.message) {
+						output.push(u.ae(this.notifications, "div", {"class":(message.type ? message.type : "message"), "html":message.message}));
+					}
+				}
+			}
+			else if(fun(response.toString) && response.toString() === "[object Object]" && response.type && response.message) {
+				output.push(u.ae(this.notifications, "div", {"class":response.type, "html":response.message}));
+			}
+		}
+		if(fun(this.notifications[this._nt_show_callback])) {
+			this.notifications[this._nt_show_callback]();
+		}
+		if(fun(this.notifications[this._nt_hide_callback])) {
+			this.t_notifier = u.t.setTimer(this.notifications, this.notifications[this._nt_hide_callback], this._nt_hide_delay, output);
+		}
+	}
+	if(node._nt_scrape) {
+		node.notify(document.body);
+	}
+}
+
+
+/*u-sortable.js*/
+u.sortable = function(scope, _options) {
+	scope._callback_picked = "picked";
+	scope._callback_moved = "moved";
+	scope._callback_dropped = "dropped";
+	scope._draggable_selector;
+	scope._target_selector;
+	scope._layout;
+	scope._allow_clickpick = false;
+	scope._allow_nesting = false;
+	scope._sorting_disabled = false;
+	scope._distance_to_pick = 2;
+	if(obj(_options)) {
+		var _argument;
+		for(_argument in _options) {
+			switch(_argument) {
+				case "picked"				: scope._callback_picked		= _options[_argument]; break;
+				case "moved"				: scope._callback_moved			= _options[_argument]; break;
+				case "dropped"				: scope._callback_dropped		= _options[_argument]; break;
+				case "draggables"			: scope._draggable_selector		= _options[_argument]; break;
+				case "targets"				: scope._target_selector		= _options[_argument]; break;
+				case "layout"				: scope._layout					= _options[_argument]; break;
+				case "allow_clickpick"		: scope._allow_clickpick		= _options[_argument]; break;
+				case "allow_nesting"		: scope._allow_nesting			= _options[_argument]; break;
+				case "sorting_disabled"		: scope._sorting_disabled		= _options[_argument]; break;
+				case "distance_to_pick"		: scope._distance_to_pick		= _options[_argument]; break;
+			}
+		}
+	}
+	if(!fun(scope.resetSortableEvents)) {
+		scope._sortableInputStart = function(event) {
+			if(!this.draggable_node.scope._sorting_disabled) {
+				this.draggable_node._start_event_x = u.eventX(event);
+				this.draggable_node._start_event_y = u.eventY(event);
+				this.draggable_node.current_xps = 0;
+				this.draggable_node.current_yps = 0;
+				this.draggable_node._move_timestamp = event.timeStamp;
+				this.draggable_node._move_last_x = 0;
+				this.draggable_node._move_last_y = 0;
+				u.e.addMoveEvent(this.draggable_node, this.draggable_node.scope._sortablePick);
+				u.e.addEndEvent(this.draggable_node, this.draggable_node.scope._cancelSortablePick);
+				if(event.type.match(/mouse/)) {
+		 			u.e.addOutEvent(this.draggable_node.drag, this.draggable_node.scope._sortableOut);
+				}
+				this.draggable_node.scope._org_css_user_select = document.body.style.userSelect;
+				u.ass(document.body, {
+					"user-select": "none"
+				});
+			}
+		}
+		scope._cancelSortablePick = function(event) {
+			if(!this.scope._allow_clickpick) {
+				this.scope.resetSortableEvents(this);
+				u.ass(document.body, {
+					"user-select": this.scope._org_css_user_select
+				});
+			}
+		}
+		scope._sortableOut = function(event) {
+			var edoi = this.draggable_node._event_drop_out_id = u.randomString();
+			document["_DroppedOutNode" + edoi] = this.draggable_node;
+			eval('document["_DroppedOutMove' + edoi + '"] = function(event) {document["_DroppedOutNode' + edoi + '"].scope._sortablePick.bind(document["_DroppedOutNode' + edoi + '"])(event);}');
+			u.e.addEvent(document, "mousemove", document["_DroppedOutMove" + edoi]);
+			eval('document["_DroppedOutOver' + edoi + '"] = function(event) {document["_DroppedOutNode' + edoi + '"].scope.resetSortableOutEvents(document["_DroppedOutNode' + edoi + '"]);}');
+			u.e.addEvent(this.draggable_node, "mouseover", document["_DroppedOutOver" + edoi]);
+			eval('document["_DroppedOutEnd' + edoi + '"] = function(event) {u.bug("### up save");document["_DroppedOutNode' + edoi + '"].scope._cancelSortablePick.bind(document["_DroppedOutNode' + edoi + '"])(event);}');
+			u.e.addEvent(document, "mouseup", document["_DroppedOutEnd" + edoi]);
+		}
+		scope._sortablePick = function(event) {
+			var event_x = u.eventX(event);
+			var event_y = u.eventY(event);
+			this.current_x = event_x - this._start_event_x;
+			this.current_y = event_y - this._start_event_y;
+			var init_distance_x = Math.abs(this.current_x);
+			var init_distance_y = Math.abs(this.current_y);
+			if((init_distance_x > this.scope._distance_to_pick || init_distance_y > this.scope._distance_to_pick)) {
+				this.scope.resetNestedSortableEvents(this);
+				u.e.kill(event);
+				this.scope._dragged_node = this;
+				this._mouse_ox = event_x - u.absX(this);
+				this._mouse_oy = event_y - u.absY(this);
+				this.current_xps = Math.round(((this.current_x - this._move_last_x) / (event.timeStamp - this._move_timestamp)) * 1000);
+				this.current_yps = Math.round(((this.current_y - this._move_last_y) / (event.timeStamp - this._move_timestamp)) * 1000);
+				this._move_timestamp = event.timeStamp;
+				this._move_last_x = this.current_x;
+				this._move_last_y = this.current_y;
+				this.scope._shadow_node = u.ae(this.parentNode, this.cloneNode(true));
+				this.parentNode.insertBefore(this.scope._shadow_node, this);
+				u.ac(this.scope._shadow_node, "shadow");
+				this.scope._recalculateRelativeShadowOffset();
+				var _start_width = u.gcs(this, "width");
+				var _z_index;
+				if(this._z_index != "auto") {
+					_z_index = this._z_index + 1;
+				}
+				else {
+					_z_index = 55;
+				}
+				u.ass(this.scope._shadow_node, {
+					width: _start_width,
+					position: "absolute",
+					left: ((event_x - this.scope._shadow_node._rel_ox) - this._mouse_ox) + "px",
+					top: ((event_y - this.scope._shadow_node.rel_oy) - this._mouse_oy) + "px",
+					"z-index": _z_index,
+				});
+				u.ac(this, "dragged");
+				this._event_move_id = u.e.addWindowMoveEvent(this, this.scope._sortableDrag);
+				this._event_end_id = u.e.addWindowEndEvent(this, this.scope._sortableDrop);
+				if(fun(this.scope[this.scope._callback_picked])) {
+					this.scope[this.scope._callback_picked](this);
+				}
+			}
+		}
+		scope._sortableDrag = function(event) {
+			var i, node;
+			var event_x = u.eventX(event);
+			var event_y = u.eventY(event);
+			var d_left = event_x - this._mouse_ox;
+			var d_top = event_y - this._mouse_oy;
+			this.current_x = event_x - this._start_event_x;
+			this.current_y = event_y - this._start_event_y;
+			this.current_xps = Math.round(((this.current_x - this._move_last_x) / (event.timeStamp - this._move_timestamp)) * 1000);
+			this.current_yps = Math.round(((this.current_y - this._move_last_y) / (event.timeStamp - this._move_timestamp)) * 1000);
+			this._move_timestamp = event.timeStamp;
+			this._move_last_x = this.current_x;
+			this._move_last_y = this.current_y;
+			// 	
+			// 		
+			// 		
+			// 
+			// 	
+			// 		
+			// 		
+			// 
+			this.scope._detectAndInject(event_x, event_y);
+			u.ass(this.scope._shadow_node, {
+				"position": "absolute",
+				"left": (d_left - this.scope._shadow_node._rel_ox)+"px",
+				"top": (d_top - this.scope._shadow_node._rel_oy)+"px",
+				"bottom": "auto"
+			});
+			if(fun(this.scope[this.scope._callback_moved])) {
+				this.scope[this.scope._callback_moved](this);
+			}
+		}
+		scope._sortableDrop = function(event) {
+			u.e.kill(event);
+			this.scope.resetSortableEvents(this);
+			this.scope._shadow_node.parentNode.removeChild(this.scope._shadow_node);
+			delete this.scope._shadow_node;
+			u.rc(this, "dragged");
+			this.scope._dragged_node = false;
+			this.current_xps = 0;
+			this.current_yps = 0;
+			this._move_timestamp = event.timeStamp;
+			this._move_last_x = 0;
+			this._move_last_y = 0;
+			this.scope.updateDraggables();
+			u.ass(document.body, {
+				"user-select": this.scope._org_css_user_select
+			});
+			if(fun(this.scope[this.scope._callback_dropped])) {
+				this.scope[this.scope._callback_dropped](this);
+			}
+		}
+		scope._recalculateRelativeShadowOffset = function() {
+			if(this._shadow_node) {
+				this._shadow_node._rel_ox = u.absX(this._shadow_node) - u.relX(this._shadow_node);
+				this._shadow_node._rel_oy = u.absY(this._shadow_node) - u.relY(this._shadow_node);
+			}
+		}
+		scope._detectAndInject = function(event_x, event_y) {
+			for(i = this.draggable_nodes.length-1; i >= 0; i--) {
+				node = this.draggable_nodes[i];
+				if(this.target_nodes.indexOf(node.parentNode) !== -1) {
+					if(node.parentNode._layout == "multiline") {
+						var o_left = u.absX(node);
+						var o_top = u.absY(node);
+						var o_width = node.offsetWidth;
+						var o_height = node.offsetHeight;
+					 	if(event_x > o_left && event_x < o_left + o_width && event_y > o_top && event_y < o_top + o_height) {
+							if(node !== this._dragged_node) {
+								if(event_x < o_left + o_width/2) {
+									node.parentNode.insertBefore(this._dragged_node, node);
+								}
+								else {
+									var next = u.ns(node, {exclude: ".target,.dragged"});
+									if(next) {
+										node.parentNode.insertBefore(this._dragged_node, next);
+									}
+									else {
+										node.parentNode.appendChild(this._dragged_node);
+									}
+								}
+								this._recalculateRelativeShadowOffset();
+								break;
+							}
+						}
+					}
+					else if(node.parentNode._layout == "horizontal") {
+						var o_left = u.absX(node);
+						var o_width = node.offsetWidth;
+					 	if(event_x > o_left && event_x < o_left + o_width) {
+							if(node !== this._dragged_node && !u.pn(node, {include:".dragged"})) {
+								if(event_x < o_left + o_width/2) {
+									node.parentNode.insertBefore(this._dragged_node, node);
+								}
+								else {
+									var next = u.ns(node, {exclude: ".target,.dragged"});
+									if(next) {
+										node.parentNode.insertBefore(this._dragged_node, next);
+									}
+									else {
+										node.parentNode.appendChild(this._dragged_node);
+									}
+								}
+							}
+							this._recalculateRelativeShadowOffset();
+							break;
+						}
+					}
+					else {
+						var o_top, o_height;
+						if(this._allow_nesting) {
+							o_top = u.absY(node) - node._extra_height_top;
+							o_height = node._top_node_height + node._extra_height_top + node._extra_height_bottom;
+						}
+						else {
+							o_top = u.absY(node);
+							o_height = node._top_node_height;
+						}
+					 	if(event_y >= o_top && event_y <= o_top + o_height) {
+							if(node !== this._dragged_node && !u.pn(node, {include:".dragged"})) {
+								if(this._allow_nesting) {
+									if(event_y < o_top + (o_height / 3) && (!node.sub_target || !node.sub_target.childNodes.length || this._dragged_node.current_yps < 0)) {
+										node.parentNode.insertBefore(this._dragged_node, node);
+									}
+									else if(event_y > o_top + ((o_height / 3) * 2)) {
+										var next = u.ns(node, {exclude:".target,.dragged"});
+										if(next) {
+											node.parentNode.insertBefore(this._dragged_node, next);
+										}
+										else {
+											node.parentNode.appendChild(this._dragged_node);
+										}
+									}
+									else {
+										if(!node.sub_target) {
+											node.sub_target = u.ae(node, "ul", {"class":this._target_selector.replace(/([a-z]*.?)/, "").replace(/\./g, " ")});
+											this.target_nodes.push(node.sub_target);
+										}
+										node.sub_target.insertBefore(this._dragged_node, node.sub_target.firstChild);
+									}
+								}
+								else {
+									if(event_y < o_top + o_height/2) {
+										node.parentNode.insertBefore(this._dragged_node, node);
+									}
+									else {
+										var next = u.ns(node);
+										if(next) {
+											node.parentNode.insertBefore(this._dragged_node, next);
+										}
+										else {
+											node.parentNode.appendChild(this._dragged_node);
+										}
+									}
+								}
+								this._recalculateRelativeShadowOffset();
+								break;
+							}
+							else {
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+		scope.resetSortableEvents = function(node) {
+			u.e.removeMoveEvent(node, this._sortablePick);
+			u.e.removeEndEvent(node, this._cancelSortablePick);
+			u.e.removeOverEvent(node, this._sortableOver);
+			if(node._event_move_id) {
+				u.e.removeWindowMoveEvent(node._event_move_id);
+				delete node._event_move_id;
+			}
+			if(node._event_end_id) {
+				u.e.removeWindowEndEvent(node._event_end_id);
+				delete node._event_end_id;
+			}
+			u.e.removeOutEvent(node.drag, this._sortableOut);
+			this.resetSortableOutEvents(node);
+		}
+		scope.resetSortableOutEvents = function(node) {
+			if(node._event_drop_out_id) {
+				u.e.removeEvent(document, "mousemove", document["_DroppedOutMove" + node._event_drop_out_id]);
+				u.e.removeEvent(node, "mouseover", document["_DroppedOutOver" + node._event_drop_out_id]);
+				u.e.removeEvent(document, "mouseup", document["_DroppedOutEnd" + node._event_drop_out_id]);
+				delete document["_DroppedOutMove" + node._event_drop_out_id];
+				delete document["_DroppedOutOver" + node._event_drop_out_id];
+				delete document["_DroppedOutEnd" + node._event_drop_out_id];
+				delete document["_DroppedOutNode" + node._event_drop_out_id];
+				delete node._event_drop_out_id;
+			}
+		}
+		scope.resetNestedSortableEvents = function(node) {
+			while(node && node != this) {
+				if(node.drag) {
+					this.resetSortableEvents(node);
+				}
+				node = node.parentNode;
+			}
+		}
+		scope.getNodeOrder = function(_options) {
+			var class_var = "item_id";
+			var data_attribute = false;
+			var node_property = false;
+			if(obj(_options)) {
+				var _argument;
+				for(_argument in _options) {
+					switch(_argument) {
+						case "class_var"			: class_var 				= _options[_argument]; break;
+						case "data_attribute"		: data_attribute 			= _options[_argument]; break;
+						case "node_property"		: node_property 			= _options[_argument]; break;
+					}
+				}
+			}
+			this.updateDraggables();
+			var order = [];
+			var i, node, id;
+			for(i = 0; i < this.draggable_nodes.length; i++) {
+				node = this.draggable_nodes[i];
+				if(node_property) {
+					id = node[node_property];
+				}
+				else if(data_attribute) {
+					id = node.getAttribute("data-"+data_attribute);
+				}
+				else {
+					id = u.cv(node, class_var);
+				}
+				if(id) {
+					order.push(id);
+				}
+				else {
+					order.push(node);
+				}
+			}
+			return order;
+		}
+		scope.getNodeRelations = function(_options) {
+			var class_var = "item_id";
+			if(obj(_options)) {
+				var _argument;
+				for(_argument in _options) {
+					switch(_argument) {
+						case "class_var"			: class_var 		= _options[_argument]; break;
+					}
+				}
+			}
+			this.updateDraggables();
+			var structure = [];
+			var i, node, id, relation, position;
+			for(i = 0; i < this.draggable_nodes.length; i++) {
+				node = this.draggable_nodes[i];
+				id = u.cv(node, class_var);
+				relation = this.getNodeRelation(node);
+				position = this.getNodePositionInList(node);
+				if(id) {
+					structure.push({"id": id, "relation": relation, "position": position});
+				}
+				else {
+					structure.push({"node": node, "relation": relation, "position": position});
+				}
+			}
+			return structure;
+		}
+		scope.getNodePositionInList = function(node) {
+			var pos = 1;
+			var test_node = node;
+			while(u.ps(test_node)) {
+				test_node = u.ps(test_node);
+				pos++;
+			}
+			return pos;
+		}
+		scope.getNodeRelation = function(node) {
+			var relation = 0;
+			var relation_node = u.pn(node, {"include":(this._draggable_selector ? this._draggable_selector : "li")});
+			if(u.inNodeList(relation_node, this.draggable_nodes)) {
+				var id = u.cv(relation_node, "item_id");
+				if(id) {
+					relation = id;
+				}
+				else {
+					relation = relation_node;
+				}
+			}
+			return relation;
+		}
+		scope.detectSortableLayout = function() {
+			var i, target;
+			for(i = 0; i < this.target_nodes.length; i++) {
+				target = this.target_nodes[i];
+					if((target._n_top || target._n_bottom) && (u.cn(target, {include: this._draggable_selector}).length > 1 || target._n_display != "block")) {
+						target._layout = "horizontal";
+					}
+					else if(target._n_left || target._n_right) {
+						target._layout = "vertical";
+					}
+					else {
+						target._layout = "multiline";
+					}
+			}
+		}
+		scope.updateDraggables = function() {
+			var i, target, draggable_node;
+			if(this.draggable_nodes && this.draggable_nodes.length) {
+				for(i = 0; i < this.draggable_nodes.length; i++) {
+					draggable_node = this.draggable_nodes[i];
+					if(draggable_node && draggable_node.drag) {
+						this.resetSortableEvents(draggable_node);
+						u.e.removeStartEvent(draggable_node.drag, this._sortableInputStart);
+						u.e.removeOverEvent(draggable_node, this._sortableOver);
+						delete draggable_node.drag;
+						delete draggable_node.sub_target;
+						delete draggable_node.draggable_node;
+					}
+				}
+			}
+			delete scope.draggable_nodes;
+			if(this._draggable_selector) {
+				this.draggable_nodes = Array.prototype.slice.call(u.qsa(this._draggable_selector, this));
+			}
+			else {
+				if(this.nodeName.toLowerCase() === "ul") {
+					this.draggable_nodes = u.cn(this, {include:"li"});
+				}
+				else {
+					this.draggable_nodes = [];
+					for(i = 0; i < this.target_nodes.length; i++) {
+						target = this.target_nodes[i];
+						this.draggable_nodes = this.draggable_nodes.concat(u.cn(target, {include:"li"}));
+					}
+				}
+			}
+			for(i = 0; i < this.draggable_nodes.length; i++) {
+				draggable_node = this.draggable_nodes[i];
+				draggable_node.scope = this;
+				draggable_node.drag = u.qs(".drag", draggable_node);
+				if(!draggable_node.drag) {
+					draggable_node.drag = draggable_node;
+				}
+				draggable_node.drag.draggable_node = draggable_node;
+				draggable_node.draggable_node = draggable_node;
+				var _top = draggable_node.offsetTop;
+				var _height = draggable_node.offsetHeight;
+				var _left = draggable_node.offsetLeft;
+				var _width = draggable_node.offsetWidth;
+				var _display = u.gcs(draggable_node, "display");
+				draggable_node.parentNode._n_top = draggable_node.parentNode._n_top === undefined ? _top : (draggable_node.parentNode._n_top == _top ? draggable_node.parentNode._n_top : false);
+				draggable_node.parentNode._n_left = draggable_node.parentNode._n_left === undefined ? _left : (draggable_node.parentNode._n_left == _left ? draggable_node.parentNode._n_left : false);
+				draggable_node.parentNode._n_bottom = draggable_node.parentNode._n_bottom === undefined ? _top + _height : (draggable_node.parentNode._n_bottom == _top + _height ? draggable_node.parentNode._n_bottom : false);
+				draggable_node.parentNode._n_right = draggable_node.parentNode._n_right === undefined ? _left + _width : (draggable_node.parentNode._n_right == _left + _width ? draggable_node.parentNode._n_right : false);
+				draggable_node.parentNode._n_display = draggable_node.parentNode._n_display === undefined ? _display : (draggable_node.parentNode._n_display == _display ? draggable_node.parentNode._n_display : false);
+				draggable_node._z_index = u.gcs(draggable_node, "zIndex");
+				if(this._allow_nesting) {
+					draggable_node.sub_target = u.qs(this._target_selector, draggable_node);
+					if(draggable_node.sub_target) {
+						var _position = u.gcs(draggable_node, "position");
+						var node_height = _height - draggable_node.sub_target.offsetHeight;
+						if(_position !== "static") {
+							draggable_node._top_node_height = node_height - (node_height - draggable_node.sub_target.offsetTop);
+						}
+						else {
+							draggable_node._top_node_height = node_height - (node_height - (draggable_node.sub_target.offsetTop - _top));
+						}
+					}
+					else {
+						draggable_node._top_node_height = _height;
+					}
+					var _margin_top = parseInt(u.gcs(draggable_node, "margin-top"));
+					var _margin_bottom = parseInt(u.gcs(draggable_node, "margin-bottom"));
+					var _box_sizing = u.gcs(draggable_node, "box-sizing");
+					if(_box_sizing == "content-box") {
+						var _border_top_width = parseInt(u.gcs(draggable_node, "border-top-width"));
+						var _border_bottom_width = parseInt(u.gcs(draggable_node, "border-bottom-width"));
+						draggable_node._extra_height_top = _margin_top + _border_top_width;
+						draggable_node._extra_height_bottom = _margin_bottom + _border_bottom_width;
+					}
+					else {
+						draggable_node._extra_height_top = _start_margin_top;
+						draggable_node._extra_height_bottom = _start_margin_bottom;
+					}
+				}
+				else {
+					draggable_node._top_node_height = _height;
+				}
+				u.e.addStartEvent(draggable_node.drag, this._sortableInputStart);
+			}
+		}
+		scope.updateTargets = function() {
+			if(this._target_selector) {
+				this.target_nodes = Array.prototype.slice.call(u.qsa(this._target_selector, this));
+				if(u.elementMatches(this, this._target_selector)) {
+					this.target_nodes.unshift(this);
+				}
+			}
+			else {
+				if(this.nodeName.toLowerCase() === "ul") {
+					this.target_nodes = [this];
+				}
+				else {
+					var i, target, target_nodes, parent_ul;
+					this.target_nodes = [];
+					target_nodes = u.qsa("ul", this);
+					for(i = 0; i < target_nodes.length; i++) {
+						target = target_nodes[i];
+						if(this._allow_nesting) {
+							this.target_nodes.push(target);
+						}
+						else {
+							parent_ul = u.pn(target, {include:"ul"});
+							if(!parent_ul || !u.contains(this, parent_ul)) {
+								this.target_nodes.push(target);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	scope.updateTargets();
+	scope.updateDraggables();
+	scope.detectSortableLayout();
+	if(!scope.draggable_nodes.length || !scope.target_nodes.length) {
+		return;
 	}
 }
 
@@ -9487,7 +12193,9 @@ Util.Modules["page"] = new function() {
 				u.e.addEvent(window, "scroll", this.scrolled);
 				u.e.addEvent(window, "orientationchange", this.orientationchanged);
 				this.initHeader();
-				u.notifier(this);
+				u.notifier(this, {
+					"scrape":true
+				});
 				u.navigation();
 				this.resized();
 			}
@@ -9693,8 +12401,10 @@ Util.Modules["login"] = new function() {
 		scene.ready = function() {
 			page.cN.scene = this;
 			this._form = u.qs("form", this);
-			u.f.init(this._form);
-			this._form.inputs["username"].focus();
+			if(this._form) {
+				u.f.init(this._form);
+				this._form.inputs["username"].focus();
+			}
 			page.resized();
 		}
 		scene.ready();
@@ -9711,7 +12421,7 @@ Util.Modules["defaultList"] = new function() {
 		}
 		div.list.div = div;
 		div.csrf_token = div.getAttribute("data-csrf-token");
-		div.nodes = u.qsa("li.item", div.list);
+		div.nodes = u.qsa("li.item", div);
 		var i, node;
 		for(i = 0; node = div.nodes[i]; i++) {
 			node._item_id = u.cv(node, "item_id");
@@ -9810,8 +12520,12 @@ Util.Modules["defaultList"] = new function() {
 				u.ass(node._text, {
 					"padding-left": div._node_padding_left + "px"
 				});
-				node._format = u.cv(node, "format");
-				node._variant = u.cv(node, "variant");
+				node._format = node.getAttribute("data-format");
+				node._variant = node.getAttribute("data-variant");
+				if(!node._format || !node._variant) {
+					node._format = u.cv(node, "format");
+					node._variant = u.cv(node, "variant");
+				}
 				if(node._format && node.div._media_width) {
 					node._image_src = "/images/"+node._item_id+"/"+(node._variant ? node._variant+"/" : "")+node.div._media_width+"x."+node._format;
 				}
@@ -9826,8 +12540,12 @@ Util.Modules["defaultList"] = new function() {
 				u.ass(node._text, {
 					"padding-left": div._node_padding_left + "px"
 				});
-				node._format = u.cv(node, "format");
-				node._variant = u.cv(node, "variant");
+				node._format = node.getAttribute("data-format");
+				node._variant = node.getAttribute("data-variant");
+				if(!node._format || !node._variant) {
+					node._format = u.cv(node, "format");
+					node._variant = u.cv(node, "variant");
+				}
 				if(node._format) {
 					node._audio = u.ie(node, "div", {"class":"audioplayer"});
 					if(!page.audioplayer) {
@@ -9893,6 +12611,12 @@ Util.Modules["defaultList"] = new function() {
 						node._tags.div = this;
 						node._bn_add = u.ae(node._tags, "li", {"class":"add","html":"+"});
 						node._bn_add.node = node;
+						node._tags_context = node._tags.getAttribute("data-context");
+						node.tag_contexts = node._tags_context ? node._tags_context.split(/;|,/) : [];
+						node.single_context = (node.tag_contexts.length === 1);
+						if(node.single_context) {
+							u.ac(node, "single_context");
+						}
 						u.enableTagging(node);
 					}
 				}
@@ -9945,7 +12669,7 @@ Util.Modules["defaultEdit"] = new function() {
 			u.t.resetTimer(page.t_autosave);
 			this.response = function(response) {
 				page.notify(response);
-				u.f.updateFilelistStatus(this, response);
+				u.f.updateFormAfterResponse(this, response);
 				if(response && response.cms_object) {
 					if(response.cms_object.name && this.h2_name) {
 						this.h2_name.innerHTML = response.cms_object.name;
@@ -10106,7 +12830,116 @@ Util.Modules["sendMessage"] = new function() {
 		}
 	}
 }
-
+Util.Modules["defaultEditItems"] = new function() {
+	this.init = function(div) {
+		div.updateNodes = function(div) {
+			div.nodes = u.qsa("li.item", div.list);
+			if(!div.nodes.length) {
+				u.ac(div, "empty");
+			}
+			else {
+				u.rc(div, "empty");
+			}
+		}
+		div.initNode = function(node) {
+			node.div = div;
+			node.bn_add = u.qs("li.add", node);
+			node.bn_add.node = node;
+			node.bn_add.added = function(event) {
+				this.node.div.list.appendChild(node);
+				u.ac(this.node, "draggable");
+				if(!u.qs(".drag", this.node)) {
+					u.ie(this.node, "div", {"class":"drag"});
+				}
+				this.node.div.updateNodes(this.node.div);
+				if(this.node.div.div_available) {
+					this.node.div.updateNodes(this.node.div.div_available);
+				}
+				this.node.div.list.updateDraggables();
+			}
+			node.bn_remove = u.qs("li.remove", node);
+			node.bn_remove.node = node;
+			node.bn_remove.removed = function() {
+				this.node.div.div_available.list.appendChild(node);
+				u.rc(this.node, "draggable");
+				if(this.node.drag) {
+					this.node.removeChild(this.node.drag);
+				}
+				this.node.div.updateNodes(this.node.div);
+				if(this.node.div.div_available) {
+					this.node.div.updateNodes(this.node.div.div_available);
+				}
+				this.node.div.list.updateDraggables();
+			}
+		}
+		div.csrf_token = div.getAttribute("data-csrf-token");
+		div.list = u.qs("ul.items", div);
+		if(!div.list) {
+			div.list = u.ae(div, "ul", {"class":"items"});
+		}
+		div.list.div = div;
+		div.updateNodes(div);
+		var i, node;
+		for(i = 0; i < div.nodes.length; i++) {
+			node = div.nodes[i];
+			div.initNode(node);
+		}
+		if(u.hc(div, "filters") && !div.div_filter) {
+			u.defaultFilters(div);
+			div.filtered = function() {
+				this.scrolled();
+				if(this.bn_all) {
+					this.bn_all.updateState();
+					this.bn_range._to.value = "";
+					this.bn_range._from.value = "";
+				}
+			}
+		}
+		if(u.hc(div, "sortable")) {
+			u.defaultSortableList(div.list, {
+				"save_order_url": "nodes-order",
+				"item_id_data_attribute": "item-id",
+			});
+		}
+		if(u.hc(div, "selectable")) {
+			u.defaultSelectable(div);
+		}
+		div.div_available = u.qs(".all_items.available");
+		if(div.div_available) {
+			div.div_available.csrf_token = div.csrf_token;
+			div.div_available.list = u.qs("ul.items", div.div_available);
+			if(!div.div_available.list) {
+				div.div_available.list = u.ae(div.div_available, "ul", {"class":"items"});
+			}
+			div.div_available.list.div = div.div_available;
+			div.updateNodes(div.div_available);
+			for(i = 0; i < div.div_available.nodes.length; i++) {
+				node = div.div_available.nodes[i];
+				div.initNode(node);
+			}
+			if(u.hc(div.div_available, "filters") && !div.div_available.div_filter) {
+				u.defaultFilters(div.div_available);
+				div.div_available.filtered = function() {
+					this.scrolled();
+					if(this.bn_all) {
+						this.bn_all.updateState();
+						this.bn_range._to.value = "";
+						this.bn_range._from.value = "";
+					}
+				}
+			}
+			if(u.hc(div.div_available, "sortable")) {
+				u.defaultSortableList(div.div_available.list, {
+					"save_order_url": "nodes-order",
+					"item_id_data_attribute": "item-id",
+				});
+			}
+			if(u.hc(div.div_available, "selectable")) {
+				u.defaultSelectable(div.div_available);
+			}
+		}
+	}
+}
 
 /*m-default_new.js*/
 Util.Modules["defaultNew"] = new function() {
@@ -10238,6 +13071,7 @@ Util.Modules["defaultTags"] = new function() {
 		div.add_tag_url = div.getAttribute("data-tag-add");
 		div.delete_tag_url = div.getAttribute("data-tag-delete");
 		div.get_tags_url = div.getAttribute("data-tag-get");
+		div.tag_limit = div.getAttribute("data-limit");
 		div.data_div = div;
 		if(div.csrf_token && div.get_tags_url && div.delete_tag_url && div.add_tag_url) {
 			div._tags = u.qs("ul.tags", div);
@@ -10245,7 +13079,13 @@ Util.Modules["defaultTags"] = new function() {
 				div._tags = u.ae(div._tags, "ul", {"class":"tags"});
 			}
 			div._tags.div = div;
+			u.ac(div._tags, "editable");
 			div._tags_context = div._tags.getAttribute("data-context");
+			div.tag_contexts = div._tags_context ? div._tags_context.split(/;|,/) : [];
+			div.single_context = (div.tag_contexts.length === 1);
+			if(div.single_context) {
+				u.ac(div, "single_context");
+			}
 			div.tagsResponse = function(response) {
 				if(response.cms_status == "success" && response.cms_object) {
 					this.all_tags = response.cms_object;
@@ -10269,101 +13109,18 @@ Util.Modules["addMedia"] = new function() {
 	this.init = function(div) {
 		div.form = u.qs("form.upload", div);
 		div.form.div = div;
-		div.item_id = u.cv(div, "item_id");
-		div.variant = u.cv(div, "variant");
 		u.f.init(div.form);
-		div.csrf_token = div.form.inputs["csrf-token"].val();
-		div.delete_url = div.getAttribute("data-media-delete");
-		div.update_name_url = div.getAttribute("data-media-name");
-		div.save_order_url = div.getAttribute("data-media-order");
-		div.media_input = div.form.inputs[div.variant+"[]"];
-		div.filelist = div.media_input.field.filelist;
-		div.previewlist = u.ae(div, "ul", {class:"previewlist"});
-		div.previewlist.div = div;
 		div.form.changed = function() {
 			this.submit();
 		}
 		div.form.submitted = function() {
-			this.div.media_input.blur();
-			u.ac(this.div.media_input.field, "loading");
 			this.response = function(response) {
 				page.notify(response);
 				if(response.cms_status == "success" && response.cms_object) {
-					u.f.updateFilelistStatus(this, response);
-					this.div.updatePreviews();
+					u.f.updateFormAfterResponse(this, response);
 				}
-				u.rc(this.div.media_input.field, "loading");
-				this.div.media_input.val("");
 			}
 			u.request(this, this.action, {"method":"post", "data":this.getData()});
-		}
-		div.updatePreviews = function() {
-			var nodes = u.qsa("li.uploaded,li.new", this.filelist);
-			if(nodes) {
-				var i, node, li;
-				for(i = 0; i < nodes.length; i++) {
-					node = nodes[i];
-					if(!node.li_preview) {
-						node.media_format = u.cv(node, "format");
-						node.media_variant = u.cv(node, "variant");
-						node.media_id = u.cv(node, "media_id");
-						node.media_name = node.innerHTML;
-						node.div = this;
-						node.li_preview = u.ae(this.previewlist, "li", {class: "preview media_id:" + node.media_id});
-						node.preview = u.ae(node.li_preview, "div", {class: "preview " + node.media_format});
-						node.preview.node = node;
-						if(node.media_format.match(/^(jpg|png|gif)$/i)) {
-							u.addImagePreview(node);
-						}
-						else if(node.media_format.match(/^(mp3|ogg|wav|aac)$/i)) {
-							u.addAudioPreview(node);
-						}
-						else if(node.media_format.match(/^(mov|mp4|ogv|3gp)$/i)) {
-							u.addVideoPreview(node);
-						}
-						else if(node.media_format.match(/^zip$/i)) {
-							u.addZipPreview(node);
-						}
-						else if(node.media_format.match(/^pdf$/i)) {
-							u.addPdfPreview(node);
-						}
-						u.addRenameMediaForm(div, node);
-						u.addDeleteMediaForm(div, node);
-						node.delete_form.deleted = function(response) {
-							this.node.div.filelist.removeChild(this.node);
-							this.node.div.previewlist.removeChild(this.node.li_preview);
-							this.node.div.media_input.field.uploaded_files = u.qsa("li.uploaded", this.node.div.filelist);
-							if(fun(this.node.div.previewlist.updateDraggables)) {
-								this.node.div.previewlist.updateDraggables();
-							}
-						}
-					}
-					else {
-						u.ae(this.previewlist, node.li_preview);
-					}
-				}
-			}
-			if(fun(this.previewlist.updateDraggables)) {
-				this.previewlist.updateDraggables();
-			}
-		}
-		div.updatePreviews();
-		if(u.hc(div, "sortable") && div.save_order_url) {
-			u.sortable(div.previewlist);
-			div.previewlist.picked = function(node) {}
-			div.previewlist.dropped = function(node) {
-				var order = this.getNodeOrder({class_var:"media_id"});
-				this.response = function(response) {
-					page.notify(response);
-				}
-				u.request(this, this.div.save_order_url+"/"+this.div.item_id, {
-					"method":"post", 
-					"data":"csrf-token=" + this.div.csrf_token + "&order=" + order.join(",")
-				});
-			}
-		}
-		else {
-			u.rc(div, "sortable");
 		}
 	}
 }
@@ -10371,226 +13128,19 @@ Util.Modules["addMediaSingle"] = new function() {
 	this.init = function(div) {
 		div.form = u.qs("form.upload", div);
 		div.form.div = div;
-		div.item_id = u.cv(div, "item_id");
-		div.variant = u.cv(div, "variant");
 		u.f.init(div.form);
-		div.csrf_token = div.form.inputs["csrf-token"].val();
-		div.delete_url = div.getAttribute("data-media-delete");
-		div.update_name_url = div.getAttribute("data-media-name");
-		div.media_input = div.form.inputs[div.variant+"[]"];
-		div.filelist = div.media_input.field.filelist;
 		div.form.changed = function() {
 			this.submit();
 		}
 		div.form.submitted = function() {
-			this.div.media_input.blur();
-			u.ac(this.div.media_input.field, "loading");
-			if(this.div.preview) {
-				u.as(this.div.preview, "display", "none");
-			}
 			this.response = function(response) {
 				page.notify(response);
 				if(response.cms_status == "success" && response.cms_object) {
-					u.f.updateFilelistStatus(this, response);
-					this.div.updatePreview();
+					u.f.updateFormAfterResponse(this, response);
 				}
-				u.rc(this.div.media_input.field, "loading");
-				this.div.media_input.val("");
 			}
 			u.request(this, this.action, {"method":"post", "data":this.getData()});
 		}
-		div.updatePreview = function() {
-			if(this.preview) {
-				this.preview.parentNode.removeChild(this.preview);
-				delete this.preview;
-			}
-			var node = u.qs("li.uploaded", this.filelist);
-			if(node) {
-				node.media_format = u.cv(node, "format");
-				node.media_variant = u.cv(node, "variant");
-				node.media_name = node.innerHTML;
-				node.div = this;
-				node.preview = u.ae(this, "div", {"class": "preview " + node.media_format});
-				node.preview.node = node;
-				this.preview = node.preview;
-				u.ass(node.preview, {
-					"width": this.filelist.offsetWidth + "px"
-				});
-				if(node.media_format.match(/^(jpg|png|gif)$/i)) {
-					u.addImagePreview(node);
-				}
-				else if(node.media_format.match(/^(mp3|ogg|wav|aac)$/i)) {
-					u.addAudioPreview(node);
-				}
-				else if(node.media_format.match(/^(mov|mp4|ogv|3gp)$/i)) {
-					u.addVideoPreview(node);
-				}
-				else if(node.media_format.match(/^zip$/i)) {
-					u.addZipPreview(node);
-				}
-				else if(node.media_format.match(/^pdf$/i)) {
-					u.addPdfPreview(node);
-				}
-				u.addRenameMediaForm(div, node);
-				u.addDeleteMediaForm(div, node);
-				node.delete_form.deleted = function(response) {
-					this.node.div.media_input.field.uploaded_files = false;
-					this.node.div.media_input.val("");
-					this.node.div.updatePreview();
-				}
-			}
-		}
-		div.updatePreview();
-	}
-}
-u.addImagePreview = function(node) {
-	u.ac(node, "preview_image");
-	node.media_width = u.cv(node, "width");
-	node.media_height = u.cv(node, "height");
-	u.ass(node.preview, {
-		"width": ((node.preview.offsetHeight/node.media_height) * node.media_width) + "px",
-		"backgroundImage": "url(/images/"+node.div.item_id+"/"+node.media_variant+"/x"+node.preview.offsetHeight+"."+node.media_format+"?"+u.randomString(4)+")"
-	});
-}
-u.addPdfPreview = function(node) {
-	u.ac(node, "preview_pdf");
-	u.ass(node.preview, {
-		"backgroundImage": "url(/images/0/pdf/30x.png)"
-	});
-}
-u.addZipPreview = function(node) {
-	u.ac(node, "preview_zip");
-	u.ass(node.preview, {
-		"backgroundImage": "url(/images/0/zip/30x.png)"
-	});
-}
-u.addAudioPreview = function(node) {
-	u.ac(node, "preview_audio");
-	node.preview.audio_url = "/audios/"+node.div.item_id+"/"+node.media_variant+"/128."+node.media_format+"?"+u.randomString(4);
-	u.addPlayMedia(this, node);
-}
-u.addVideoPreview = function(node) {
-	u.ac(node, "preview_video");
-	node.media_width = u.cv(node, "width");
-	node.media_height = u.cv(node, "height");
-	u.ass(node.preview, {
-		"width": ((node.preview.offsetHeight/node.media_height) * node.media_width) + "px",
-	});
-	node.preview.video_url = "/videos/"+node.div.item_id+"/"+node.media_variant+"/"+node.div.filelist.offsetWidth+"x."+node.media_format+"?"+u.randomString(4);
-	u.addPlayMedia(node.div, node);
-	u.e.hover(node.preview);
-	node.preview.over = function() {
-		this.node.play_preview();
-	}
-	node.preview.out = function() {
-		this.node.pause_preview();
-	}
-}
-u.addPlayMedia = function(div, node) {
-	var controls = u.ae(node.preview, "div", {"class":"controls"});
-	node.bn_play = u.ae(controls, "div", {"class":"play"});
-	node.bn_play.node = node;
-	if(!node.player) {
-		node.player = node.preview.audio_url ? u.audioPlayer() : u.videoPlayer({"muted":true, "loop":true, "preload":"metadata"});
-		node.player.node = node;
-		u.ae(node.preview, node.player);
-		node.player.load(node.preview.audio_url ? node.preview.audio_url : node.preview.video_url);
-	}
-	u.ce(node.bn_play);
-	node.bn_play.clicked = function(event) {
-		if(!u.hc(this.node.preview, "playing")) {
-			this.node.play_preview();
-		}
-		else {
-			this.node.pause_preview();
-		}
-	}
-	node.play_preview = function() {
-		this.player.play();
-		u.ac(this.preview, "playing");
-	}
-	node.pause_preview = function() {
-		this.player.pause();
-		u.rc(this.preview, "playing");
-	}
-	node.bn_mute = u.ae(controls, "div", {"class":"mute"});
-	node.bn_mute.node = node;
-	u.ce(node.bn_mute);
-	node.bn_mute.clicked = function(event) {
-		if(!u.hc(this.node.preview, "muted")) {
-			this.node.player.mute();
-			u.ac(this.node.preview, "muted");
-		}
-		else {
-			this.node.player.unmute();
-			u.rc(this.node.preview, "muted");
-		}
-	}
-	u.ac(node.preview, "muted");
-}
-u.addDeleteMediaForm = function(div, node) {
-	node.delete_form = u.f.addForm(node.preview, {
-		"action":div.delete_url+"/"+div.item_id+"/"+node.media_variant, 
-		"class":"delete"
-	});
-	node.delete_form.node = node;
-	u.f.addField(node.delete_form, {
-		"type":"hidden",
-		"name":"csrf-token", 
-		"value":div.csrf_token
-	});
-	u.f.addAction(node.delete_form, {
-		"class":"button delete"
-	});
-	node.delete_form.setAttribute("data-confirm-value", "Confirm");
-	node.delete_form.setAttribute("data-success-function", "deleted");
-	u.m.oneButtonForm.init(node.delete_form);
-}
-u.addRenameMediaForm = function(div, node) {
-	node.update_name_form = u.f.addForm(node.preview, {
-		"action":div.update_name_url+"/"+div.item_id+"/"+node.media_variant, 
-		"class":"edit"
-	});
-	node.update_name_form.node = node;
-	u.f.addField(node.update_name_form, {
-		"type":"hidden",
-		"name":"csrf-token", 
-		"value":div.csrf_token
-	});
-	u.f.addField(node.update_name_form, {
-		"type":"string",
-		"name":"name", 
-		"value":node.media_name, 
-		"required":true
-	});
-	u.f.init(node.update_name_form);
-	u.ce(node.update_name_form);
-	node.update_name_form.inputStarted = function(event) {
-		if(!u.hc(this.node.preview, "edit")) {
-			u.e.kill(event);
-		}
-	}
-	node.update_name_form.clicked = function(event) {
-		u.ac(this.node.preview, "edit");
-		this.inputs["name"].focus();
-	}
-	node.update_name_form.inputs["name"].blurred = function() {
-		if(this.is_correct) {
-			this._form.updateName();
-		}
-	}
-	node.update_name_form.submitted = function() {
-		this.inputs["name"].blur();
-	}
-	node.update_name_form.updateName = function() {
-		u.rc(this.node.preview, "edit");
-		this.response = function(response) {
-			page.notify(response);
-			if(response.cms_status !== "success") {
-				this.inputs["name"].val(this.node.media_name);
-			}
-		}
-		u.request(this, this.action, {"method":this.method, "data":this.getData()});
 	}
 }
 
@@ -10618,7 +13168,7 @@ Util.Modules["defaultComments"] = new function() {
 						u.ae(info, "li", {"class":"created_at", "html":response.cms_object["created_at"]});
 						u.ae(comment_li, "p", {"class":"comment", "html":response.cms_object["comment"]})
 						this.div.initComment(comment_li);
-						this.inputs["item_comment"].val("");
+						this.reset();
 					}
 				}
 				u.bug("defaultComments save");
@@ -10943,16 +13493,28 @@ Util.Modules["defaultSubscriptionmethod"] = new function() {
 /*m-default_sindex.js*/
 Util.Modules["defaultSindex"] = new function() {
 	this.init = function(div) {
-		div.current_sindex = u.qs(".current_sindex", div);
+		div.updateView = function() {
+			this.updateViewResponse = function(response) {
+				if(response.isHTML) {
+					var view = u.qs("div.sindex", response);
+					if(view) {
+						this.replaceWith(view);
+						u.init(view.parentNode);
+						var canonical = u.qs("div.canonical");
+						if(canonical && fun(canonical.updateView)) {
+							canonical.updateView();
+						}
+					}
+				}
+			}
+			u.request(this, location, {
+				"callback": "updateViewResponse"
+			});
+		}
 		div.li_update = u.qs("li.update", div);
 		div.li_update.div = div;
 		div.li_update.confirmed = function(response) {
-			if(this.div.current_sindex && response.cms_object) {
-				this.div.current_sindex.innerHTML = response.cms_object;
-			}
-			if(this.div.current_sindex_input && response.cms_object) {
-				this.div.current_sindex_input.val(response.cms_object);
-			}
+			this.div.updateView();
 		}
 		div.form_manual = u.qs("form.manual_sindex", div);
 		if(div.form_manual) {
@@ -10963,12 +13525,8 @@ Util.Modules["defaultSindex"] = new function() {
 			div.form_manual.submitted = function(iN) {
 				this.response = function(response) {
 					page.notify(response);
-					if(this.div.current_sindex && response.cms_object) {
-						this.div.current_sindex.innerHTML = response.cms_object;
-					}
-					if(this.div.current_sindex_input && response.cms_object) {
-						this.div.current_sindex_input.val(response.cms_object);
-					}
+					this.div.updateView();
+					// 
 				}
 				u.request(this, this.action, {"method":"post", "data" : this.getData({"format":"formdata"})});
 			}
@@ -11027,6 +13585,40 @@ Util.Modules["defaultDeveloper"] = new function() {
 			div.form.submitted = function(iN) {
 				this.response = function(response) {
 					page.notify(response);
+				}
+				u.request(this, this.action, {"method":"post", "data" : this.getData({"format":"formdata"})});
+			}
+		}
+	}
+}
+
+/*m-default_canonical.js*/
+Util.Modules["defaultCanonical"] = new function() {
+	this.init = function(div) {
+		div.updateView = function() {
+			this.updateViewResponse = function(response) {
+				if(response.isHTML) {
+					var view = u.qs("div.canonical", response);
+					if(view) {
+						this.replaceWith(view);
+						u.init(view.parentNode);
+					}
+				}
+			}
+			u.request(this, location, {
+				"callback": "updateViewResponse"
+			});
+		}
+		div.form = u.qs("form", div);
+		if(div.form) {
+			div.form.div = div;
+			u.f.init(div.form);
+			div.form.submitted = function(iN) {
+				this.response = function(response) {
+					page.notify(response);
+					if(response.cms_status === "success") {
+						this.div.updateView();
+					}
 				}
 				u.request(this, this.action, {"method":"post", "data" : this.getData({"format":"formdata"})});
 			}
@@ -11189,6 +13781,7 @@ Util.Modules["navigationNodes"] = new function() {
 		if(div.list) {
 			div.list.update_order_url = div.getAttribute("data-item-order");
 			div.list.csrf_token = div.getAttribute("data-csrf-token");
+			div.list.navigation_id = div.getAttribute("data-navigation-id");
 			div.list.nodes = u.qsa("li.item", div.list);
 			var i, node;
 			for(i = 0; node = div.list.nodes[i]; i++) {
@@ -11211,13 +13804,13 @@ Util.Modules["navigationNodes"] = new function() {
 				this.updateNodeStructure();
 			}
 			div.list.updateNodeStructure = function() {
-				u.bug("updateNodeStructure");
 				var structure = this.getNodeRelations();
-				u.bug(structure);
 				this.response = function(response) {
 					page.notify(response);
 				}
-				u.request(this, this.update_order_url, {"method":"post", "data":"csrf-token="+this.csrf_token+"&structure="+JSON.stringify(structure)});
+				u.request(this, this.update_order_url, {
+					"method":"post", 
+					"data":"csrf-token="+this.csrf_token+"&navigation_id="+this.navigation_id+"&structure="+JSON.stringify(structure)});
 				var i, node;
 				this.nodes = u.qsa("li.item", this);
 				for(i = 0; node = this.nodes[i]; i++) {
@@ -11236,7 +13829,11 @@ Util.Modules["navigationNodes"] = new function() {
 	}
 }
 Util.Modules["newNavigationNode"] = new function() {
-	this.init = function(form) {
+	this.init = function(div) {
+		var form = u.qs("form", div);
+		form.div = div;
+		div.form = form;
+		div.validate_link_action = div.getAttribute("data-validate-link");
 		u.f.init(form);
 		form.submitted = function(iN) {
 			this.response = function(response) {
@@ -11249,20 +13846,68 @@ Util.Modules["newNavigationNode"] = new function() {
 			}
 			u.request(this, this.action, {"method":"post", "data" : this.getData({"format":"formdata"})});
 		}
+		form.changed = function(iN) {
+			u.t.resetTimer(this.div.t_validate);
+			this.div.t_validate = u.t.setTimer(this.div, this.div.validateLink, 1000);
+		}
+		div.validateLink = function() {
+			this.response = function(response) {
+				this.form.inputs["node_link"].custom_error = false;
+				if(response && response.cms_object) {
+					if(response.cms_object.status === "error") {
+						page.notify(response);
+						this.form.inputs["node_link"].custom_error = true;
+					}
+					else if(response.cms_object.status === "warning") {
+						page.notify(response);
+					}
+				}
+				u.f.validate(this.form.inputs["node_link"]);
+			}
+			u.request(this, this.validate_link_action, {
+				"method": "post",
+				"data": this.form.getData(),
+			});
+		}
 	}
 }
 Util.Modules["editNavigationNode"] = new function() {
 	this.init = function(div) {
-		div._item_id = u.cv(div, "item_id");
 		var form = u.qs("form", div);
 		form.div = div;
+		div.form = form;
+		div.validate_link_action = div.getAttribute("data-validate-link");
 		u.f.init(form);
 		form.submitted = function(iN) {
 			u.t.resetTimer(page.t_autosave);
+			u.t.resetTimer(this.div.t_validate);
 			this.response = function(response) {
 				page.notify(response);
 			}
 			u.request(this, this.action, {"method":"post", "data" : this.getData({"format":"formdata"})});
+		}
+		form.changed = function(iN) {
+			u.t.resetTimer(this.div.t_validate);
+			this.div.t_validate = u.t.setTimer(this.div, this.div.validateLink, 1000);
+		}
+		div.validateLink = function() {
+			this.response = function(response) {
+				this.form.inputs["node_link"].custom_error = false;
+				if(response && response.cms_object) {
+					if(response.cms_object.status === "error") {
+						page.notify(response);
+						this.form.inputs["node_link"].custom_error = true;
+					}
+					else if(response.cms_object.status === "warning") {
+						page.notify(response);
+					}
+				}
+				u.f.validate(this.form.inputs["node_link"]);
+			}
+			u.request(this, this.validate_link_action, {
+				"method": "post",
+				"data": this.form.getData(),
+			});
 		}
 		form.cancelBackspace = function(event) {
 			if(event.keyCode == 8 && !u.qsa(".field.focus").length) {
@@ -11514,6 +14159,20 @@ Util.Modules["apitoken"] = new function() {
 					}
 				}
 				u.request(this, this.action, {"method":"post", "data" : this.getData()});
+			}
+		}
+	}
+}
+Util.Modules["accesstoken"] = new function() {
+	this.init = function(div) {
+		div.tokens = u.qsa("li.token", div);
+		var i, li_token;
+		for(i = 0; i < div.tokens.length; i++) {
+			li_token = div.tokens[i];
+			li_token.li_delete = u.qs("li.delete", li_token);
+			li_token.li_delete.li_token = li_token;
+			li_token.li_delete.confirmed = function(response) {
+				this.li_token.parentNode.removeChild(this.li_token);
 			}
 		}
 	}
@@ -12194,6 +14853,20 @@ Util.Modules["apitokenProfile"] = new function() {
 		}
 	}
 }
+Util.Modules["accesstokenProfile"] = new function() {
+	this.init = function(div) {
+		div.tokens = u.qsa("li.token", div);
+		var i, li_token;
+		for(i = 0; i < div.tokens.length; i++) {
+			li_token = div.tokens[i];
+			li_token.li_delete = u.qs("li.delete", li_token);
+			li_token.li_delete.li_token = li_token;
+			li_token.li_delete.confirmed = function(response) {
+				this.li_token.parentNode.removeChild(this.li_token);
+			}
+		}
+	}
+}
 Util.Modules["addressProfile"] = new function() {
 	this.init = function(form) {
 		u.f.init(form);
@@ -12368,6 +15041,48 @@ Util.Modules["taglist_tags"] = new function() {
 		}
 	}
 }
+
+/*m-log_list.js*/
+Util.Modules["logList"] = new function() {
+	this.init = function(div) {
+		u.bug("init logList:", div);
+		var i, node;
+		div.list = u.qs("ul.items", div);
+		div.log_files_and_lines = u.qsa("li.log_file,li.item.log_line", div.list);
+		var i, log_file, li;
+		for(i = 0; i < div.log_files_and_lines.length; i++) {
+			li = div.log_files_and_lines[i];
+			if(u.hc(li, "log_file")) {
+				log_file = li;
+			}
+			else {
+				li.log_file = log_file;
+			}
+		}
+		div.filtered = function() {
+			var log_files = u.qsa("li.log_file", div.list);
+			var log_lines = u.qsa("li.item.log_line:not(.hidden)", div.list);
+			var i, li;
+			for(i = 0; i < log_files.length; i++) {
+				li = log_files[i];
+				li.is_shown = false;
+				u.ass(li, {
+					"display": "none"
+				});
+			}
+			for(i = 0; i < log_lines.length; i++) {
+				li = log_lines[i];
+				if(!li.log_file.is_shown) {
+					li.log_file.is_shown = true;
+					u.ass(li.log_file, {
+						"display": "block"
+					});
+				}
+			}
+		}
+	}
+}
+
 
 
 /*u-settings.js*/

@@ -1,5 +1,5 @@
 /*
-asset-builder @ 2026-01-29 16:25:53
+asset-builder @ 2026-12-02 20:41:16
 */
 
 /*seg_smartphone_include.js*/
@@ -10052,6 +10052,7 @@ Util.Modules["profile"] = new function() {
 			this.initPasswordBox();
 			this.initRenewalBox();
 			this.initOrderList();
+			this.initNewsletters();
 		}
 		scene.initMembershipBox = function() {
 			var box_membership = u.qs(".membership > .c-box", this);
@@ -10587,6 +10588,33 @@ Util.Modules["profile"] = new function() {
 							u.request(this, this.url);
 						}
 					}
+				}
+			}
+		}
+		scene.initNewsletters = function() {
+			var nodes = u.qsa("div.news ul.items li.item", scene);
+			var i, node
+			if(nodes) {
+				for(i = 0; node = nodes[i]; i++) {
+					node.image = u.qs("div.image", node);
+					if(node.image) {
+						// 
+						node.image._id = u.cv(node.image, "item_id");
+						node.image._format = u.cv(node.image, "format");
+						node.image._variant = u.cv(node.image, "variant");
+						if(node.image._id && node.image._format) {
+							node.image._image_src = "/images/" + node.image._id + "/" + (node.image._variant ? node.image._variant+"/" : "") + "300x200." + node.image._format;
+							node.image.loaded = function(queue) {
+								u.ac(this, "loaded");
+								u.ass(this, {
+									"backgroundImage": "url("+queue[0].image.src+")"
+								})
+								// 	
+							}
+							u.preloader(node.image, [node.image._image_src]);
+						}
+					}
+					u.ce(node, {type:"link", use: "h3 a"});
 				}
 			}
 		}

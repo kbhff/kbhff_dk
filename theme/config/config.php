@@ -9,7 +9,7 @@ header("Content-type: text/html; charset=UTF-8");
 error_reporting(E_ALL);
 
 define("VERSION", "0.7.9.2");
-define("UI_BUILD", "20260114-165950");
+define("UI_BUILD", "20261202-204123");
 
 define("SITE_UID", "KBHFF");
 define("SITE_NAME", "Københavns Fødevarefællesskab");
