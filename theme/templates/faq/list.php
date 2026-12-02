@@ -20,7 +20,7 @@ $categories = $taglist["tags"];
 
 
 <? foreach($categories as $category): ?>
-	<h2><?= $category["value"] ?></h2>
+	<h2 id="<?= superNormalize($category["value"]) ?>"><?= $category["value"] ?></h2>
 	<? 
 	$items = $IC->getItems(array("itemtype" => $itemtype, "status" => 1, "tags" => "faq:".$category["value"], "order" => "position ASC", "extend" => true));
 
