@@ -1,5 +1,6 @@
 <?
-$navigation = $this->navigation("main-member"); 
+// $navigation = $this->navigation("main-member");
+$navigation = navigation()->get("main-member");
 
 
 // use global vars to keep track of path and indenting

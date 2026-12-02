@@ -7,7 +7,7 @@ if($item) {
 	$this->sharingMetaData($item);
 }
 
-$about_subnavigation = $this->navigation("sub-about");
+$about_subnavigation = navigation()->get("sub-about");
 
 ?>
 

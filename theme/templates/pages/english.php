@@ -7,7 +7,7 @@ if($item) {
 	$this->sharingMetaData($item);
 }
 
-$english_subnavigation = $this->navigation("sub-english");
+$english_subnavigation = navigation()->get("sub-english");
 
 ?>
 

@@ -9,7 +9,7 @@ $UC = new SuperUser();
 include_once("classes/shop/pickupdate.class.php");
 $PC = new Pickupdate();
 
-$shop_shift_subnavigation = $this->navigation("sub-butiksvagt");
+$shop_shift_subnavigation = navigation()->get("sub-butiksvagt");
 
 
 $department = $UC->getUserDepartment(["user_id" => session()->value("user_id")]);

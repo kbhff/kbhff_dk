@@ -7,7 +7,7 @@ if($item) {
 	$this->sharingMetaData($item);
 }
 
-$member_subnavigation = $this->navigation("sub-member");
+$member_subnavigation = navigation()->get("sub-member");
 
 ?>
 

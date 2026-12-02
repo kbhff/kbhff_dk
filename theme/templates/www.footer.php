@@ -1,5 +1,6 @@
 <?
-$navigation = $this->navigation("main-public");
+// $navigation = $this->navigation("main-public");
+$navigation = navigation()->get("main-public");
 
 
 // use global vars to keep track of path and indenting
@@ -102,7 +103,8 @@ if($navigation && isset($navigation["nodes"])) {
 	$nested_navigation = recurseNodes($navigation["nodes"], "/");
 }
 
-$footer_navigation = $this->navigation("footer");
+// $footer_navigation = $this->navigation("footer");
+$footer_navigation = navigation()->get("footer");
 
 ?>
 	</div>
