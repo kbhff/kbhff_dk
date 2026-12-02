@@ -11,7 +11,6 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 // get REST parameters
 $action = $page->actions();
 
-$IC = new Items();
 include_once("classes/shop/supershop.class.php");
 $SC = new SuperShop();
 

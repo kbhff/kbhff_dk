@@ -14,7 +14,7 @@ class SuperSubscription extends SuperSubscriptionCore {
 	*/
 	function __construct() {
 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 	}
 
@@ -22,11 +22,10 @@ class SuperSubscription extends SuperSubscriptionCore {
 		
 		if($subscription) {
 			
-			$IC = new Items();
 			$query = new Query();
 
 			// get item with subscription method
-			$item = $IC->getItem(["id" => $subscription["item_id"], "extend" => ["subscription_method" => true]]);
+			$item = items()->getItem(["id" => $subscription["item_id"], "extend" => ["subscription_method" => true]]);
 			$user_id = $subscription["user_id"];
 
 			if($item && $user_id) {
@@ -59,10 +58,9 @@ class SuperSubscription extends SuperSubscriptionCore {
 		include_once("classes/users/supermember.class.php");
 		$MC = new SuperMember();
 
-		$IC = new Items();
 
 		// get item with subscription method
-		$item = $IC->getItem(["id" => $subscription["item_id"], "extend" => ["subscription_method" => true]]);
+		$item = items()->getItem(["id" => $subscription["item_id"], "extend" => ["subscription_method" => true]]);
 		$user_id = $subscription["user_id"];
 
 		if($item && $user_id && $item["itemtype"] == "membership") {
@@ -91,7 +89,6 @@ class SuperSubscription extends SuperSubscriptionCore {
 			global $page;
 
 			$query = new Query();
-			$IC = new Items();
 
 			include_once("classes/shop/supershop.class.php");
 			$SC = new SuperShop();
@@ -120,7 +117,7 @@ class SuperSubscription extends SuperSubscriptionCore {
 				
 				foreach($expiring_subscriptions as $subscription) {
 					
-					$item = $IC->getItem(["id" => $subscription["item_id"], "extend" => true]);
+					$item = items()->getItem(["id" => $subscription["item_id"], "extend" => true]);
 					$user = $UC->getKbhffUser(["user_id" => $subscription["user_id"]]);
 					$user_id = $user["id"];
 

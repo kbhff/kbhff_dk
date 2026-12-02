@@ -1,12 +1,10 @@
 <?php
 global $action;
 global $model;
-global $IC;
 
 $SC = new Shop();
 
-$IC = new Items();
-$page_item = $IC->getItem(array("tags" => "page:signup", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
+$page_item = items()->getItem(array("tags" => "page:signup", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
 if($page_item) {
 	$this->sharingMetaData($page_item);
 }
@@ -23,10 +21,10 @@ if($cart && $cart["items"]) {
 
 	foreach($cart["items"] as $cart_item) {
 
-		$item = $IC->getItem(["id" => $cart_item["item_id"]]);
+		$item = items()->getItem(["id" => $cart_item["item_id"]]);
 		if($item["itemtype"] == "signupfee") {
-			$signupfee_item = $IC->getItem(["id" => $cart_item["item_id"], "extend" => ["prices" => true]]);
-			$membership_item = $IC->getItem(["id" => $signupfee_item["associated_membership_id"], "extend" => ["prices" => true]]);
+			$signupfee_item = items()->getItem(["id" => $cart_item["item_id"], "extend" => ["prices" => true]]);
+			$membership_item = items()->getItem(["id" => $signupfee_item["associated_membership_id"], "extend" => ["prices" => true]]);
 		}
 
 	}
@@ -39,7 +37,7 @@ if($cart && $cart["items"]) {
 <? if($membership_item): ?>
 
 	<? if($page_item):
-		$media = $IC->sliceMediae($page_item, "single_media"); ?>
+		$media = items()->sliceMediae($page_item, "single_media"); ?>
 		<div class="article i:article id:<?= $page_item["item_id"] ?>" itemscope itemtype="http://schema.org/Article">
 
 			<? if($media): ?>

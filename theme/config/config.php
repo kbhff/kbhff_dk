@@ -57,3 +57,5 @@ define("ORDERING_REMINDER_TIME_DELTA_HOURS", 8);
 define("PICKUP_DAY", "Wednesday");
 define("PICKUP_REMINDER_TIME_DELTA_HOURS", 4);
 
+define("ADMIN_EMAIL", "martin+kbhfflocal@parentnode.dk");
+

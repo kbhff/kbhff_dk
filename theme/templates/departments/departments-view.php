@@ -1,5 +1,4 @@
 <?php
-$IC = new Items();
 global $action;
 
 

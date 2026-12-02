@@ -129,7 +129,6 @@ class TypeProduct extends Itemtype {
 
 	function addNewProduct($action) {
 
-		$IC = new Items();
 		// global $page;
 
 		$this->getPostedEntities();
@@ -147,7 +146,7 @@ class TypeProduct extends Itemtype {
 			// unset($_POST["price_1"]);
 			// unset($_POST["price_2"]);
 			
-			$model = $IC->typeObject($product_type);
+			$model = model($product_type);
 
 			$item = $model->save($action);
 
@@ -211,10 +210,9 @@ class TypeProduct extends Itemtype {
 		// Validating generic product entities - the remaining entities will be validated on save()
 		if(count($action) == 2 && $this->validateList(["name", "description"])) {
 
-			$IC = new Items();
 			$item_id = $action[1];
-			$item = $IC->getItem(array("id" => $item_id));
-			$model = $IC->typeObject($item["itemtype"]);
+			$item = items()->getItem(array("id" => $item_id));
+			$model = model($item["itemtype"]);
 
 			$item = $model->update($action);
 
@@ -240,10 +238,9 @@ class TypeProduct extends Itemtype {
 		// Validating generic product entities - the remaining entities will be validated on save()
 		if(count($action) == 2 && $this->validateList(["start_availability_date", "end_availability_date"])) {
 
-			$IC = new Items();
 			$item_id = $action[1];
-			$item = $IC->getItem(array("id" => $item_id));
-			$model = $IC->typeObject($item["itemtype"]);
+			$item = items()->getItem(array("id" => $item_id));
+			$model = model($item["itemtype"]);
 
 			$item = $model->update($action);
 
@@ -263,7 +260,6 @@ class TypeProduct extends Itemtype {
 
 	function updateProductPrices($action) {
 
-		$IC = new Items();
 		global $page;
 		global $model;
 
@@ -275,7 +271,7 @@ class TypeProduct extends Itemtype {
 			$item_id = $action[1];
 			$prices = $this->getProperty("price", "value");
 
-			$item = $IC->getItem(["id" => $item_id, "extend" => ["prices" => true]]);
+			$item = items()->getItem(["id" => $item_id, "extend" => ["prices" => true]]);
 			// debug(["item", $item]);
 
 			if($item) {
@@ -336,7 +332,6 @@ class TypeProduct extends Itemtype {
 	function getMembershipPriceTypes($product = false) {
 		global $page;
 
-		$IC = new Items();
 
 		// Get price types for memberships
 		$all_price_types = $page->priceTypes();
@@ -345,7 +340,7 @@ class TypeProduct extends Itemtype {
 
 		foreach($all_price_types as $price_type) {
 			if($price_type["item_id"]) {
-				$related_item = $IC->getItem(["id" => $price_type["item_id"]]);
+				$related_item = items()->getItem(["id" => $price_type["item_id"]]);
 				if($related_item["itemtype"] === "membership") {
 
 					if($product) {
@@ -364,7 +359,6 @@ class TypeProduct extends Itemtype {
 
 	function updateProductTags($action) {
 
-		$IC = new Items();
 		global $page;
 		global $model;
 
@@ -376,7 +370,7 @@ class TypeProduct extends Itemtype {
 			$item_id = $action[1];
 			$tags = $this->getProperty("tag", "value");
 
-			$item = $IC->getItem(["id" => $item_id, "extend" => ["tags" => true]]);
+			$item = items()->getItem(["id" => $item_id, "extend" => ["tags" => true]]);
 			// debug(["item", $item]);
 
 			if($item) {
@@ -420,13 +414,12 @@ class TypeProduct extends Itemtype {
 
 	function updated($item_id) {
 
-		$IC = new Items();
 		$SC = new Shop();
 		include_once("classes/shop/pickupdate.class.php");
 		$PC = new Pickupdate();
 		$query = new Query();
 
-		$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+		$item = items()->getItem(["id" => $item_id, "extend" => true]);
 
 		// get unshipped order_items for this product
 		$sql = "SELECT order_items.* FROM ".SITE_DB.".shop_order_items AS order_items WHERE order_items.item_id = $item_id AND order_items.shipped_by IS NULL";
@@ -521,9 +514,8 @@ class TypeProduct extends Itemtype {
 
 	function checkProductAvailability($item_id, $date) {
 
-		$IC = new Items();
 
-		$item =$IC->getItem(["id" => $item_id, "extend" => true]);
+		$item =items()->getItem(["id" => $item_id, "extend" => true]);
 		
 		// item exists and is a product
 		if($item && preg_match("/^product\w*$/", $item["itemtype"])) {

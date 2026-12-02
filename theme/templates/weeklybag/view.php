@@ -1,18 +1,17 @@
 <?php
-$IC = new Items();
 global $action;
 $sindex = $action[0];
 
 
-$item = $IC->getItem(array("sindex" => $sindex, "itemtype" => "weeklybag", "extend" => true));
+$item = items()->getItem(array("sindex" => $sindex, "itemtype" => "weeklybag", "extend" => true));
 if($item) {
 	$this->sharingMetaData($item);
 }
 
 
 // get post tags for listing
-$weeklybags = $IC->getItems(array("itemtype" => "weeklybag", "status" => 1, "limit" => 10, "extend" => true));
-$WBC = $IC->typeObject("weeklybag");
+$weeklybags = items()->getItems(array("itemtype" => "weeklybag", "status" => 1, "limit" => 10, "extend" => true));
+$WBC = model("weeklybag");
 
 $weeklybag_item = $WBC->getWeeklyBag($item["week"], $item["year"]);
 

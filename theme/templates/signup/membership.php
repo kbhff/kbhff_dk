@@ -1,11 +1,9 @@
 <?php
-global $IC;
 global $action;
 global $itemtype;
 global $model;
 
 
-$IC = new Items();
 $query = new Query;
 
 $related_items = false;
@@ -13,14 +11,14 @@ $related_items = false;
 // Use special property, fixed_url_identifier to identify topic
 $fixed_url_identifier = $action[1];
 
-$item = $IC->getItem(array("status" => 1, "itemtype" => "membership", "where" => "membership.fixed_url_identifier = '$fixed_url_identifier'", "extend" => array("mediae" => true, "prices" => true, "subscription_method" => true)));
+$item = items()->getItem(array("status" => 1, "itemtype" => "membership", "where" => "membership.fixed_url_identifier = '$fixed_url_identifier'", "extend" => array("mediae" => true, "prices" => true, "subscription_method" => true)));
 
 if($item) {
 
 	$this->sharingMetaData($item);
 
 	// Get signupfee for this membership to be able to show signup price
-	$signupfee_item = $IC->getItem(["status" => 1, "itemtype" => "signupfee", "where" => "signupfee.associated_membership_id=".$item["item_id"], "extend" => ["prices" => true]]);
+	$signupfee_item = items()->getItem(["status" => 1, "itemtype" => "signupfee", "where" => "signupfee.associated_membership_id=".$item["item_id"], "extend" => ["prices" => true]]);
 
 	// set related pattern
 	$related_pattern = array("itemtype" => $item["itemtype"], "exclude" => $item["id"]);
@@ -29,7 +27,7 @@ if($item) {
 	$related_pattern["extend"] = array("mediae" => true, "prices" => true, "subscription_method" => true);
 
 	// get related memberships
-	$related_items = $IC->getRelatedItems($related_pattern);
+	$related_items = items()->getRelatedItems($related_pattern);
 }
 	
 ?>
@@ -38,7 +36,7 @@ if($item) {
 
 
 <? if($item):
-	$media = $IC->sliceMediae($item, "single_media"); 
+	$media = items()->sliceMediae($item, "single_media"); 
 	
 	?>
 
@@ -67,7 +65,7 @@ if($item) {
 				</div>
 		
 				<?
-				$mediae = $IC->filterMediae($item, "mediae");
+				$mediae = items()->filterMediae($item, "mediae");
 				if($mediae): ?>
 					<? foreach($mediae as $media): ?>
 				<div class="image item_id:<?= $item["item_id"] ?> format:<?= $media["format"] ?> variant:<?= $media["variant"] ?>">
@@ -109,8 +107,8 @@ if($item) {
 				<h2><a href="/bliv-medlem">Andre medlemskaber</a></h2>
 				<ul class="items membership">
 				<?	foreach($related_items as $item):
-						$media = $IC->sliceMediae($item, "single_media");
-						$related_signupfee_item = $IC->getItem(["status" => 1, "itemtype" => "signupfee", "where" => "signupfee.associated_membership_id=".$item["item_id"], "extend" => ["prices" => true]]);
+						$media = items()->sliceMediae($item, "single_media");
+						$related_signupfee_item = items()->getItem(["status" => 1, "itemtype" => "signupfee", "where" => "signupfee.associated_membership_id=".$item["item_id"], "extend" => ["prices" => true]]);
 				?>
 
 					<li class="item membership item_id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle">

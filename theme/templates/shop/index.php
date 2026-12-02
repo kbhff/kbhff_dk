@@ -3,7 +3,6 @@ global $action;
 global $model;
 global $PC;
 global $DC;
-$IC = new Items();
 $UC = new User();
 
 $this->pageTitle("Grøntshoppen");
@@ -96,7 +95,7 @@ if($user_id != 1) {
 
 
 	// Get product tags
-	$product_tags = $IC->getTags(["context" => "productgroup"]);
+	$product_tags = items()->getTags(["context" => "productgroup"]);
 	// debug([$product_tags]);
 
 	
@@ -246,7 +245,7 @@ else {
 						$product["available_at"] = [];
 
 						$price = $model->getPrice($product["id"]);
-						$media = $IC->sliceMediae($product, "single_media");
+						$media = items()->sliceMediae($product, "single_media");
 						?>
 
 						<? // product is stocked in at least one department ?>
@@ -430,7 +429,7 @@ else {
 					<? 
 					// Loop through all cart items and show information and editing options of each item.
 					foreach($cart_items_without_pickupdate as $cart_item):
-						$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true)));
+						$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true)));
 						$price = $model->getPrice($cart_item["item_id"], array("quantity" => $cart_item["quantity"], "currency" => $cart["currency"], "country" => $cart["country"]));
 						$cart_item_id = $cart_item["id"];
 					?>
@@ -458,7 +457,7 @@ else {
 						<ul class="items">
 
 							<? foreach($pickupdate_cart_items as $cart_item):
-							$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
+							$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
 							$price = $model->getPrice($cart_item["item_id"], array("quantity" => $cart_item["quantity"], "currency" => $cart["currency"], "country" => $cart["country"]));
 							$cart_item_id = $cart_item["id"];
 							?>

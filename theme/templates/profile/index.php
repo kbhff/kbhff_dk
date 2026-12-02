@@ -21,8 +21,7 @@ $order_items_without_pickupdate = $SC->getOrderItems(["department_pickupdate" =>
 $unpaid_membership = $UC->hasUnpaidMembership();
 $unpaid_orders = $SC->getUnpaidOrders();
 
-$IC = new Items();
-$newsletter_post_items = $IC->getItems([
+$newsletter_post_items = items()->getItems([
 	"itemtype" => "post",
 	"tags" => "post:Nyhedsbreve",
 	"status" => 1,
@@ -191,7 +190,7 @@ $newsletter_post_items = $IC->getItems([
 				<h2 itemprop="headline">De seneste nyhedsbreve</h2>
 				<ul class="items articles">
 				<? foreach($newsletter_post_items as $item): 
-					$media = $IC->sliceMediae($item, "mediae"); ?>
+					$media = items()->sliceMediae($item, "mediae"); ?>
 					<li class="item article id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle" data-readstate="<?= $item["readstate"] ?>">
 
 						<? if($media): ?>

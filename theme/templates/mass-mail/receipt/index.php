@@ -1,6 +1,5 @@
 <?php
 global $action;
-$IC = new Items();
 
 $recipient_count = session()->value("recipient_count");
 $department_id = session()->value("department_id");

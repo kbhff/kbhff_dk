@@ -1,7 +1,6 @@
 <?php
 global $action;
 global $model;
-$IC = new Items();
 $UC = new User();
 
 $this->pageTitle("Betaling");
@@ -21,7 +20,7 @@ if($cart && $cart["items"]) {
 
 	foreach($cart["items"] as $cart_item) {
 
-		$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => true));
+		$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => true));
 		if($item["itemtype"] == "membership") {
 			$membership = $item["name"];
 			break;
@@ -150,7 +149,7 @@ else {
 		<? if($cart_items_without_pickupdate): ?>
 		<ul class="items">
 			<? foreach($cart_items_without_pickupdate as $cart_item):
-				$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
+				$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
 				$price = $model->getPrice($cart_item["item_id"], array("quantity" => $cart_item["quantity"], "currency" => $cart["currency"], "country" => $cart["country"]));
 				$cart_item_id = $cart_item["id"];
 			?>
@@ -182,7 +181,7 @@ else {
 				<? endif; ?>
 
 				<? if(isset($item["associated_membership_id"])):
-					 $membership = $IC->getItem(["id" => $item["associated_membership_id"], "extend" => ["subscription_method" => true]]); 
+					 $membership = items()->getItem(["id" => $item["associated_membership_id"], "extend" => ["subscription_method" => true]]); 
 				?>
 				<p class="subscription_method">
 					<? if($membership["subscription_method"]["duration"] == "annually"): ?>
@@ -233,7 +232,7 @@ else {
 
 				<ul class="items">
 					<? foreach($pickupdate_cart_items as $cart_item):
-					$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
+					$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
 					$price = $model->getPrice($cart_item["item_id"], array("quantity" => $cart_item["quantity"], "currency" => $cart["currency"], "country" => $cart["country"]));
 					$cart_item_id = $cart_item["id"];
 					?>

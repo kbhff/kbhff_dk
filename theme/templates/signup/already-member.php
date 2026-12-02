@@ -2,8 +2,7 @@
 global $action;
 global $model;
 
-$IC = new Items();
-$page_item = $IC->getItem(array("tags" => "page:already-member", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true, "signupfee" => true)));
+$page_item = items()->getItem(array("tags" => "page:already-member", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true, "signupfee" => true)));
 if($page_item) {
 	$this->sharingMetaData($page_item);
 }

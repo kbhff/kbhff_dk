@@ -1,5 +1,5 @@
 <?
-// $navigation = $this->navigation("main-public");
+// $navigation = navigation()->get("main-public");
 $navigation = navigation()->get("main-public");
 
 
@@ -103,7 +103,7 @@ if($navigation && isset($navigation["nodes"])) {
 	$nested_navigation = recurseNodes($navigation["nodes"], "/");
 }
 
-// $footer_navigation = $this->navigation("footer");
+// $footer_navigation = navigation()->get("footer");
 $footer_navigation = navigation()->get("footer");
 
 ?>

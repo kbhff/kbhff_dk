@@ -1,15 +1,14 @@
 <?php
-$IC = new Items();
 
-$page_item = $IC->getItem(array("tags" => "page:front", "status" => 1, "extend" => array("user" => true, "mediae" => true, "tags" => true)));
+$page_item = items()->getItem(array("tags" => "page:front", "status" => 1, "extend" => array("user" => true, "mediae" => true, "tags" => true)));
 if($page_item) {
 	$this->sharingMetaData($page_item);
 }
 
-$WBC = $IC->typeObject("weeklybag");
+$WBC = model("weeklybag");
 $weeklybag_item = $WBC->getWeeklyBag();
 
-$post_items = $IC->getItems([
+$post_items = items()->getItems([
 	"itemtype" => "post",
 	"tags" => "on:frontpage",
 	"status" => 1,
@@ -122,7 +121,7 @@ $post_items = $IC->getItems([
 			<h2 itemprop="headline">Udvalgte nyheder</h2>
 			<ul class="items articles">
 			<? foreach($post_items as $item): 
-				$media = $IC->sliceMediae($item, "mediae"); ?>
+				$media = items()->sliceMediae($item, "mediae"); ?>
 				<li class="item article id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle" data-readstate="<?= $item["readstate"] ?>">
 
 					<? if($media): ?>

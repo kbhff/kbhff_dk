@@ -1,6 +1,5 @@
 <?php
 global $action;
-global $IC;
 global $SC;
 global $PC;
 global $DC;

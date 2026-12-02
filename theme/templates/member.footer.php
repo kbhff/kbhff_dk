@@ -1,5 +1,5 @@
 <?
-// $navigation = $this->navigation("main-member");
+// $navigation = navigation()->get("main-member");
 $navigation = navigation()->get("main-member");
 
 

@@ -3,7 +3,6 @@ include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new SuperUser();
 $SC = new SuperShop();
-$IC = new Items();
 global $action;
 $order_item_id = $action[1];
 $user_id = $action[2];
@@ -18,7 +17,7 @@ $order_item = $SC->getOrderItems(["order_item_id" => $order_item_id]);
 $order = $order_item ? $SC->getOrders(["order_id" => $order_item["order_id"]]) : false;
 $order_item_department_pickupdate = $SC->getOrderItemDepartmentPickupdate($order_item_id);
 
-$product = $IC->getItem(["id" => $order_item["item_id"], "extend" => true]);
+$product = items()->getItem(["id" => $order_item["item_id"], "extend" => true]);
 
 foreach ($pickupdates as $pickupdate) {
 	if(

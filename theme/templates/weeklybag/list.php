@@ -1,10 +1,9 @@
 <?php
 global $action;
-global $IC;
 global $itemtype;
-$model = $IC->typeObject($itemtype);
+$model = model($itemtype);
 
-$page_item = $IC->getItem(array("tags" => "page:weekly-bag", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
+$page_item = items()->getItem(array("tags" => "page:weekly-bag", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
 if($page_item) {
 	$this->sharingMetaData($page_item);
 }
@@ -13,7 +12,7 @@ if($page_item) {
 $sindex = isset($action[1]) ? $action[1] : false;
 $limit = 52;
 
-$items = $IC->paginate(array(
+$items = items()->paginate(array(
 	"limit" => $limit, 
 	"pattern" => array(
 		"itemtype" => $itemtype, 
@@ -29,7 +28,7 @@ $items = $IC->paginate(array(
 ));
 
 
-$WBC = $IC->typeObject("weeklybag");
+$WBC = model("weeklybag");
 $weeklybag_item = $WBC->getWeeklyBag();
 
 ?>
@@ -43,7 +42,7 @@ $weeklybag_item = $WBC->getWeeklyBag();
 		<div class="c-two-thirds">
 
 		<? if($page_item):
-			$media = $IC->sliceMediae($page_item, "single_media"); ?>
+			$media = items()->sliceMediae($page_item, "single_media"); ?>
 			<div class="article i:article id:<?= $page_item["item_id"] ?>" itemscope itemtype="http://schema.org/Article">
 
 				<? if($media): ?>

@@ -1,0 +1,46 @@
+{
+	"version": "0.1.2",
+	"files": [
+		{
+			"type": "class",
+			"src": "classes/adapters/mailgun.class.php",
+			"dest": "classes/adapters/email/mailgun.class.php",
+			"digest": "sha256:173f7538d614104fea957e52dc5d1fbda008a972f9786799361326ac792f8d75"
+		},
+		{
+			"type": "settings-css",
+			"src": "www/settings/css/s-email-mailgun.css",
+			"dest": "www/janitor/css/setup/modules/s-email-mailgun.css",
+			"digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": "settings-js",
+			"src": "www/settings/js/m-email-mailgun.js",
+			"dest": "www/janitor/js/setup/modules/m-email-mailgun.js",
+			"digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+		},
+		{
+			"type": "settings-template",
+			"src": "templates/settings/index.php",
+			"dest": "templates/janitor/modules/email/mailgun/index.php",
+			"digest": "sha256:37701b6a0c1b6c5ac7e02bfa131606603b68e4cc052b97bc13aa263ea931dd4a"
+		}
+	],
+	"composer": [
+		{
+			"json": {
+				"require": {
+					"mailgun/mailgun-php": "^4.5",
+					"symfony/http-client": "^7.4",
+					"nyholm/psr7": "^1.8"
+				},
+				"config": {
+					"allow-plugins": {
+						"php-http/discovery": true
+					}
+				}
+			},
+			"dest": "includes/email/mailgun"
+		}
+	]
+}

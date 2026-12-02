@@ -1,13 +1,11 @@
 <?php
 global $model;
 global $action;
-global $IC;
 global $itemtype;
 
 include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new SuperUser();
-$IC = new Items();
 $SC = new Shop();
 
 $user_id = $action[1];

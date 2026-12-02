@@ -2,13 +2,12 @@
 global $action;
 $order_no = $action[1];
 $SC = new SuperShop();
-$IC = new Items();
 
 $order = $SC->getOrders(["order_no" => $order_no]);
 
 $is_signupfee = false;
 if($order && count($order["items"]) == 1) {
-	$item = $IC->getItem(["id" => $order["items"][0]["item_id"], "extend" => true]);
+	$item = items()->getItem(["id" => $order["items"][0]["item_id"], "extend" => true]);
 	$is_signupfee = $item["itemtype"] == "signupfee" ? true : false;
 }
 

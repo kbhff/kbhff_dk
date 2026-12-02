@@ -25,7 +25,7 @@ class Tally extends Model {
 
 		// Construct Model class, passing the Tally model as a parameter. 
 		// The Model class is constructed *before* adding values to Tally model to ensure Tally overwrites the standard values of Model 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// Define the name of tallies table in database
@@ -822,7 +822,6 @@ class Tally extends Model {
 
 		include_once("classes/shop/supershop.class.php");
 		$SC = new SuperShop();
-		$IC = new Items();
 		$query = new Query();
 		$cash_orders = [];
 		
@@ -854,7 +853,7 @@ class Tally extends Model {
 
 					
 					if(count($cash_order_items_summary[$order_item["item_id"]]["items"]) == 1) {
-						$item = $IC->getItem(["id" => $order_item["item_id"], "extend" => true]);
+						$item = items()->getItem(["id" => $order_item["item_id"], "extend" => true]);
 
 						$cash_order_items_summary[$order_item["item_id"]]["count"] = 1;
 						$cash_order_items_summary[$order_item["item_id"]]["name"] = $item["name"];

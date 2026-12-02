@@ -1,10 +1,8 @@
 <?php
 global $action;
 global $model;
-global $IC;
 
-$IC = new Items();
-$page_item = $IC->getItem(array("tags" => "page:member_help_signup", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
+$page_item = items()->getItem(array("tags" => "page:member_help_signup", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
 if($page_item) {
 	$this->sharingMetaData($page_item);
 }
@@ -13,11 +11,11 @@ include_once("classes/system/department.class.php");
 $DC = new Department();
 $departments = $DC->getDepartments();
 
-$signupfees = $IC->getItems(array("itemtype" => "signupfee", "status" => 1, "extend" => true));
+$signupfees = items()->getItems(array("itemtype" => "signupfee", "status" => 1, "extend" => true));
 
 // add name of associated membership to signupfee
 foreach ($signupfees as $key => $signupfee) {
-	$associated_membership = $IC->getItem(["id" => $signupfee["associated_membership_id"], "extend" => true]);
+	$associated_membership = items()->getItem(["id" => $signupfee["associated_membership_id"], "extend" => true]);
 	$signupfees[$key]["associated_membership_name"] = $associated_membership ? $associated_membership["name"] : false;
 }
 
@@ -27,7 +25,7 @@ $email = $model->getProperty("email", "value");
 
 
 <? if($page_item):
-	$media = $IC->sliceMediae($page_item, "single_media"); ?>
+	$media = items()->sliceMediae($page_item, "single_media"); ?>
 	<div class="article i:article id:<?= $page_item["item_id"] ?>" itemscope itemtype="http://schema.org/Article">
 
 		<? if($media): ?>

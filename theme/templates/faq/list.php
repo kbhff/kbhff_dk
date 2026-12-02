@@ -1,6 +1,5 @@
 <?php
 global $action;
-global $IC;
 global $itemtype;
 
 include_once("classes/items/taglist.class.php");
@@ -22,7 +21,7 @@ $categories = $taglist["tags"];
 <? foreach($categories as $category): ?>
 	<h2 id="<?= superNormalize($category["value"]) ?>"><?= $category["value"] ?></h2>
 	<? 
-	$items = $IC->getItems(array("itemtype" => $itemtype, "status" => 1, "tags" => "faq:".$category["value"], "order" => "position ASC", "extend" => true));
+	$items = items()->getItems(array("itemtype" => $itemtype, "status" => 1, "tags" => "faq:".$category["value"], "order" => "position ASC", "extend" => true));
 
 	if($items): ?>
 	<ul class="items questions">

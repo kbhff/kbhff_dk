@@ -47,7 +47,7 @@ class TypeMembership extends Itemtype {
 	function __construct() {
 
 		// Construct itemtype class and pass itemtype as parameter
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// itemtype database
@@ -148,7 +148,7 @@ class TypeMembership extends Itemtype {
 
 		foreach($cart["items"] as $cart_item) {
 			
-			$existing_item = $IC->getItem(["id" => $cart_item["item_id"]]);
+			$existing_item = items()->getItem(["id" => $cart_item["item_id"]]);
 
 			// another membership type already exists in cart
 			if($existing_item["itemtype"] == "membership" && $existing_item["id"] != $added_item["id"]) {
@@ -188,9 +188,8 @@ class TypeMembership extends Itemtype {
 		include_once("classes/users/supermember.class.php");
 		$SuperSubscriptionClass = new SuperSubscription();
 		$MC = new SuperMember();
-		$IC = new Items();
 
-		$item = $IC->getItem(["id" => $order_item["item_id"], "extend" => ["subscription_method" => true]]);
+		$item = items()->getItem(["id" => $order_item["item_id"], "extend" => ["subscription_method" => true]]);
 		$item_id = $order_item["item_id"];
 		
 		$order_id = $order["id"];
@@ -366,8 +365,7 @@ class TypeMembership extends Itemtype {
 			// Set price variable for email
 			$price = formatPrice(array("price" => $order_item["total_price"], "vat" => $order_item["total_vat"],  $order_item["total_price"], "country" => $order["country"], "currency" => $order["currency"]));
 
-			$IC = new Items();
-			$model = $IC->typeObject("message");
+			$model = model("message");
 
 			$model->sendMessage([
 				"item_id" => $message_id, 
@@ -425,8 +423,7 @@ class TypeMembership extends Itemtype {
 	function saved($item_id) {
 		
 		$query = new Query();
-		$IC = new Items();
-		$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+		$item = items()->getItem(["id" => $item_id, "extend" => true]);
 		
 		// insert price type for membership
 		$item_id = $item["id"];
@@ -446,8 +443,7 @@ class TypeMembership extends Itemtype {
 	// update fixed_url_identifier based on sindex (if not defined)
 	function updated($item_id) {
 
-		$IC = new Items();
-		$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+		$item = items()->getItem(["id" => $item_id, "extend" => true]);
 
 		if(!$item["fixed_url_identifier"]) {
 			$_POST["fixed_url_identifier"] = $item["sindex"];
@@ -459,9 +455,8 @@ class TypeMembership extends Itemtype {
 
 	function deleting($item_id) {
 		$query = new Query();
-		$IC = new Items();
 		
-		$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+		$item = items()->getItem(["id" => $item_id, "extend" => true]);
 		$item_id = $item["id"];
 		
 		$sql = "DELETE FROM ".UT_PRICE_TYPES." WHERE item_id = '$item_id'";

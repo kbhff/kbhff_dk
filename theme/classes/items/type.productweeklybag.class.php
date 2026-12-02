@@ -50,7 +50,7 @@ class TypeProductWeeklybag extends TypeProduct {
 	function __construct() {
 
 		// Construct TypeProduct class
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// itemtype database

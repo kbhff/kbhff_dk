@@ -1,13 +1,12 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
 $item_id = $action[1];
-$item = $IC->getItem(array("id" => $item_id, "extend" => array("dependencies" => true, "tags" => true, "mediae" => true, "user" => true, "prices" => true)));
+$item = items()->getItem(array("id" => $item_id, "extend" => array("dependencies" => true, "tags" => true, "mediae" => true, "user" => true, "prices" => true)));
 
-$memberships = $IC->getItems(array("itemtype" => "membership", "extend" => true));
+$memberships = items()->getItems(array("itemtype" => "membership", "extend" => true));
 ?>
 <div class="scene i:scene defaultEdit <?= $itemtype ?>Edit">
 	<h1>Edit signup fee type</h1>

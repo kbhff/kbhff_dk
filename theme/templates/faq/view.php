@@ -1,17 +1,16 @@
 <?php
-global $IC;
 global $action;
 global $itemtype;
 
 $sindex = $action[0];
 
 
-$item = $IC->getItem(array("sindex" => $sindex, "itemtype" => $itemtype, "extend" => true));
+$item = items()->getItem(array("sindex" => $sindex, "itemtype" => $itemtype, "extend" => true));
 if($item) {
 	$this->sharingMetaData($item);
 }
 
-$items = $IC->getItems(array("itemtype" => $itemtype, "order" => "position DESC", "extend" => array("tags" => true)));
+$items = items()->getItems(array("itemtype" => $itemtype, "order" => "position DESC", "extend" => array("tags" => true)));
 
 ?>
 

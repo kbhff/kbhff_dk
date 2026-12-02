@@ -14,7 +14,7 @@ class SuperShop extends SuperShopCore {
 	*/
 	function __construct() {
 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 	}
 
@@ -302,7 +302,6 @@ class SuperShop extends SuperShopCore {
 			if($cart && $this->validateList(array("quantity", "item_id"))) {
 
 				$query = new Query();
-				$IC = new Items();
 
 				include_once("classes/users/superuser.class.php");
 				$UC = new SuperUser();
@@ -314,7 +313,7 @@ class SuperShop extends SuperShopCore {
 				$pickupdate_id = getPost("pickupdate_id", "value");
 				$price = $this->getPrice($item_id, ["user_id" => $cart["user_id"]]);
 
-				$item = $IC->getItem(array("id" => $item_id));
+				$item = items()->getItem(array("id" => $item_id));
 
 				$department = $UC->getUserDepartment(["user_id" => $cart["user_id"]]);
 				$department_id = $department ? $department["id"] : false;
@@ -327,7 +326,7 @@ class SuperShop extends SuperShopCore {
 					if($item["itemtype"] == "signupfee") {
 
 						foreach($cart["items"] as $cart_item) {
-							$existing_cart_item = $IC->getItem(array("id" => $cart_item["item_id"]));
+							$existing_cart_item = items()->getItem(array("id" => $cart_item["item_id"]));
 							if($existing_cart_item["itemtype"] == "signupfee") {
 								$cart = $this->deleteFromCart(array("deleteFromCart", $cart_reference, $cart_item["id"]));
 							}
@@ -410,7 +409,7 @@ class SuperShop extends SuperShopCore {
 						$cart = $this->getCarts(array("cart_id" => $cart["id"]));
 	
 						// add callback to addedToCart
-						$model = $IC->typeObject($item["itemtype"]);
+						$model = model($item["itemtype"]);
 						if(method_exists($model, "addedToCart")) {
 							$model->addedToCart($item, $cart);
 						}
@@ -432,7 +431,6 @@ class SuperShop extends SuperShopCore {
 		if($cart_item && $order) {
 
 			$query = new Query();
-			$IC = new Items();
 
 			include_once("classes/users/superuser.class.php");
 			$UC = new SuperUser();
@@ -444,7 +442,7 @@ class SuperShop extends SuperShopCore {
 			$user_department = $UC->getUserDepartment(["user_id" => $user_id]);
 	
 			// get item details
-			$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+			$item = items()->getItem(["id" => $item_id, "extend" => true]);
 	
 			if($item) {
 	
@@ -510,9 +508,8 @@ class SuperShop extends SuperShopCore {
 		$order_content = "";
 		foreach ($order_items as $order_item) {
 
-			$IC = new Items();
 
-			$item = $IC->getItem(["id" => $order_item["item_id"], "extend" => true]);
+			$item = items()->getItem(["id" => $order_item["item_id"], "extend" => true]);
 
 			if($item["itemtype"] == "membership") {
 				$da_itemtype = " (medlemskab)";

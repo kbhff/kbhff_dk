@@ -1,11 +1,10 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
 $item_id = $action[1];
-$item = $IC->getItem(array("id" => $item_id, "extend" => true));
+$item = items()->getItem(array("id" => $item_id, "extend" => true));
 
 ?>
 <div class="scene i:scene defaultEdit <?= $itemtype ?>Edit">

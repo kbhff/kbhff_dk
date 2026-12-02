@@ -1,10 +1,9 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
-$items = $IC->getItems(array("itemtype" => $itemtype, "order" => "position ASC", "extend" => array("tags" => true)));
+$items = items()->getItems(array("itemtype" => $itemtype, "order" => "position ASC", "extend" => array("tags" => true)));
 ?>
 <div class="scene i:scene defaultList <?= $itemtype ?>List">
 	<h1>Questions and Answers</h1>
@@ -20,7 +19,7 @@ $items = $IC->getItems(array("itemtype" => $itemtype, "order" => "position ASC",
 			<li class="item item_id:<?= $item["id"] ?>">
 				<h3><?= strip_tags($item["name"]) ?> <?= (!$item["answer"] ? "<span>(Not answered)</span>" : "") ?></h3>
 				<? if($item["about_item_id"]):
-	 				$related_item = $IC->getItem(array("id" => $item["about_item_id"], "extend" => true)); ?>
+	 				$related_item = items()->getItem(array("id" => $item["about_item_id"], "extend" => true)); ?>
 				<dl class="info">
 					<dt>Asked about</dt>
 					<dd><?= $related_item["name"] ?> (<?= $related_item["itemtype"] ?>)</dd>

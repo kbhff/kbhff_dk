@@ -17,7 +17,7 @@ class TypeMessage extends TypeMessageCore {
 	*/
 	function __construct() {
 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		$this->db_log = SITE_DB.".project_kbhffmessage_log";

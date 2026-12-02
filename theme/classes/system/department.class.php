@@ -21,7 +21,7 @@ class Department extends Model {
 
 		// Construct Model class, passing the Department model as a parameter. 
 		// The Model class is constructed *before* adding values to Department model to ensure Department overwrites the standard values of Model 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// Define the name of departments table in database
@@ -171,7 +171,6 @@ class Department extends Model {
 
 		if(count($action) == 1 && $this->validateList(array("name", "abbreviation", "address1", "address2", "city", "postal", "email", "opening_hours", "mobilepay_id", "accepts_signup", "geolocation", "latitude", "longitude", "description", "html"))) {
 
-			$IC = new Items();
 			$query = new Query();
 			
  
@@ -209,7 +208,7 @@ class Department extends Model {
 					$department_id = $query->lastInsertId();
 
 					// add all products to the new department
-					$products = $IC->getItems(["where" => "itemtype REGEXP '^product.*'"]);
+					$products = items()->getItems(["where" => "itemtype REGEXP '^product.*'"]);
 					foreach($products as $product) {
 						
 						$this->addProduct($department_id, $product["id"]);
@@ -489,7 +488,6 @@ class Department extends Model {
 		$query = new Query();
 		$query->checkDbExistence($this->db_products);
 		
-		$IC = new Items();
 
 		$sql = "SELECT product_id FROM ".$this->db_products." WHERE department_id = $department_id ORDER BY product_id ASC";
 		if($query->sql($sql)) {
@@ -499,7 +497,7 @@ class Department extends Model {
 
 			foreach ($results as $product_id) {
 				
-				$product = $IC->getItem(["id" => $product_id, "extend" => [
+				$product = items()->getItem(["id" => $product_id, "extend" => [
 					"prices" => true, 
 					"tags" => true,
 					"mediae" => true
@@ -521,7 +519,6 @@ class Department extends Model {
 		$query = new Query();
 		$query->checkDbExistence($this->db_products);
 		
-		$IC = new Items();
 
 		$sql = "SELECT department_id FROM ".$this->db_products." WHERE product_id = $item_id";
 		if($query->sql($sql)) {

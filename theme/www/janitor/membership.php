@@ -18,9 +18,8 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 $action = $page->actions();
 
 // define which model this controller is referring to
-$IC = new Items();
 $itemtype = "membership";
-$model = $IC->typeObject($itemtype);
+$model = model($itemtype);
 
 // page info
 $page->bodyClass("membership");

@@ -1,8 +1,7 @@
 <?php
-$IC = new Items();
 global $action;
 
-$item = $IC->getItem(array("tags" => "page:english", "status" => 1, "extend" => array("tags" => true, "user" => true, "mediae" => true, "comments" => true, "readstate" => true)));
+$item = items()->getItem(array("tags" => "page:english", "status" => 1, "extend" => array("tags" => true, "user" => true, "mediae" => true, "comments" => true, "readstate" => true)));
 if($item) {
 	$this->sharingMetaData($item);
 }
@@ -28,7 +27,7 @@ $english_subnavigation = navigation()->get("sub-english");
 		<div class="c-two-thirds">
 
 		<?	if($item):
-			$media = $IC->sliceMediae($item, "single_media"); ?>
+			$media = items()->sliceMediae($item, "single_media"); ?>
 
 			<div class="article i:article id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle">
 
@@ -50,7 +49,7 @@ $english_subnavigation = navigation()->get("sub-english");
 				</div>
 
 				<?
-				$mediae = $IC->filterMediae($item, "mediae");
+				$mediae = items()->filterMediae($item, "mediae");
 				if($mediae): ?>
 					<? foreach($mediae as $media): ?>
 				<div class="image item_id:<?= $item["item_id"] ?> format:<?= $media["format"] ?> variant:<?= $media["variant"] ?>">

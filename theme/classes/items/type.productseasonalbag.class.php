@@ -50,7 +50,7 @@ class TypeProductSeasonalbag extends TypeProduct {
 	function __construct() {
 
 		// Construct Itemtype class and pass itemtype as parameter
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// itemtype database

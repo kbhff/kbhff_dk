@@ -5,22 +5,21 @@ $UC = new User();
 $user = $UC->getKbhffUser();
 
 global $action;
-global $IC;
-$model = $IC->typeObject("product");
+$model = model("product");
 
 $item_id = $action[1];
-$product = $IC->getItem(array("id" => $item_id, "extend" => ["mediae" => true, "prices" => true, "tags" => true]));
+$product = items()->getItem(array("id" => $item_id, "extend" => ["mediae" => true, "prices" => true, "tags" => true]));
 
 $first_possible_pickupdate = date("d.m.Y", strtotime($product["start_availability_date"]." Wednesday"));
 $last_possible_pickupdate = $product["end_availability_date"] ? date("d.m.Y", strtotime($product["end_availability_date"]." last Wednesday")) : false;
 
-$file_input_value = $IC->filterMediae($product, "single_media");
+$file_input_value = items()->filterMediae($product, "single_media");
 
 
 // Get price types for memberships
 $membership_price_types = $model->getMembershipPriceTypes($product);
 
-$available_tags = $IC->getTags(["context" => "productgroup"]);
+$available_tags = items()->getTags(["context" => "productgroup"]);
 
 
 $this->pageTitle("Rediger produkt");

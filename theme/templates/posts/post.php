@@ -1,10 +1,9 @@
 <?php
-global $IC;
 global $action;
 global $itemtype;
 
 $sindex = $action[0];
-$item = $IC->getItem(array("sindex" => $sindex, "itemtype" => $itemtype, "status" => 1, "extend" => array("tags" => true, "user" => true, "mediae" => true, "comments" => true)));
+$item = items()->getItem(array("sindex" => $sindex, "itemtype" => $itemtype, "status" => 1, "extend" => array("tags" => true, "user" => true, "mediae" => true, "comments" => true)));
 if($item) {
 	$this->sharingMetaData($item);
 
@@ -22,9 +21,9 @@ $related_pattern["limit"] = 4;
 $related_pattern["extend"] = array("tags" => true, "user" => true, "mediae" => true);
 
 // get related items
-$related_items = $IC->getRelatedItems($related_pattern);
+$related_items = items()->getRelatedItems($related_pattern);
 
-$categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
+$categories = items()->getTags(array("context" => $itemtype, "order" => "value"));
 
 ?>
 
@@ -36,7 +35,7 @@ $categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
 		<div class="c-two-thirds">
 
 		<? if($item):
-			$media = $IC->sliceMediae($item, "mediae"); ?>
+			$media = items()->sliceMediae($item, "mediae"); ?>
 			<div class="article i:article id:<?= $item["item_id"] ?><?= $item["classname"] ? " ".$item["classname"] : "" ?>" itemscope itemtype="http://schema.org/NewsArticle">
 	
 				<?= $HTML->articleTags($item, [
@@ -60,7 +59,7 @@ $categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
 				</div>
 	
 				<?
-				$mediae = $IC->filterMediae($item, "mediae");
+				$mediae = items()->filterMediae($item, "mediae");
 				if($mediae): ?>
 					<? foreach($mediae as $media): ?>
 				<div class="image item_id:<?= $item["item_id"] ?> format:<?= $media["format"] ?> variant:<?= $media["variant"] ?>">
@@ -87,7 +86,7 @@ $categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
 
 				<ul class="items articles">
 		<?		foreach($related_items as $item): 
-					$media = $IC->sliceMediae($item); ?>
+					$media = items()->sliceMediae($item); ?>
 					<li class="item article item_id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle">
 
 						<? if($media): ?>

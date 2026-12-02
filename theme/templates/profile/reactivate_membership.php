@@ -3,7 +3,6 @@ include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new User();
 $MC = new Member();
-$IC = new Items();
 $SC = new Shop();
 $user = $UC->getKbhffUser();
 $departments = $DC->getDepartments(["accepts_signup" => 1]);
@@ -12,7 +11,7 @@ $user_department = $UC->getUserDepartment();
 $membership_renewal_value = $UC->getRenewalOptOut() ? 0 : 1;
 
 $member = $MC->getMembership();
-$memberships = $IC->getItems(array("itemtype" => "membership", "status" => 1, "extend" => array("subscription_method" => true, "prices" => true)));
+$memberships = items()->getItems(array("itemtype" => "membership", "status" => 1, "extend" => array("subscription_method" => true, "prices" => true)));
 
 $membership_options = array();
 foreach($memberships as $membership) {

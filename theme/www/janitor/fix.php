@@ -10,7 +10,6 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 
 
 $action = $page->actions();
-$IC = new Items();
 $query = new Query();
 
 include_once("classes/shop/supersubscription.class.php");
@@ -29,7 +28,6 @@ $user_cl = new SuperUser();
 function update_2023_05_05() {
 
 	global $action;
-	global $IC;
 	global $query;
 	global $subs_cl;
 	global $shop_cl;

@@ -50,7 +50,7 @@ class TypeProductAssorted extends TypeProduct {
 	function __construct() {
 
 		// Construct TypeProject class
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// itemtype database

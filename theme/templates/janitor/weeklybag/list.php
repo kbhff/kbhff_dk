@@ -1,11 +1,10 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
 
-$items = $IC->getItems(array("itemtype" => $itemtype, "extend" => true, "order" => "year DESC, week DESC"));
+$items = items()->getItems(array("itemtype" => $itemtype, "extend" => true, "order" => "year DESC, week DESC"));
 
 ?>
 <div class="scene i:scene defaultList <?= $itemtype ?>List">

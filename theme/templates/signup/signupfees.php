@@ -3,16 +3,15 @@ global $action;
 global $model;
 
 
-$IC = new Items();
-$page_item = $IC->getItem(array("tags" => "page:signupfees", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
+$page_item = items()->getItem(array("tags" => "page:signupfees", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
 if($page_item) {
 	$this->sharingMetaData($page_item);
 }
-$signupfees = $IC->getItems(array("itemtype" => "signupfee", "order" => "position ASC", "status" => 1, "extend" => array("prices" => true)));
+$signupfees = items()->getItems(array("itemtype" => "signupfee", "order" => "position ASC", "status" => 1, "extend" => array("prices" => true)));
 
 // add name of associated membership to signupfee
 foreach ($signupfees as $key => $signupfee) {
-	$associated_membership = $IC->getItem(["id" => $signupfee["associated_membership_id"], "extend" => true]);
+	$associated_membership = items()->getItem(["id" => $signupfee["associated_membership_id"], "extend" => true]);
 	$signupfees[$key]["associated_membership_name"] = $associated_membership ? $associated_membership["name"] : false;
 }
 
@@ -21,7 +20,7 @@ foreach ($signupfees as $key => $signupfee) {
 <div class="scene signupfees i:signupfees">
 
 <? if($page_item):
-	$media = $IC->sliceMediae($page_item, "single_media"); ?>
+	$media = items()->sliceMediae($page_item, "single_media"); ?>
 	<div class="article i:article id:<?= $page_item["item_id"] ?>" itemscope itemtype="http://schema.org/Article">
 
 		<? if($media): ?>
@@ -70,7 +69,7 @@ foreach ($signupfees as $key => $signupfee) {
 			<li class="signupfee<?= $signupfee["classname"] ? " ".$signupfee["classname"] : "" ?>">
 				<h3><?= $signupfee["associated_membership_name"] ?></h3>
 
-			<? $membership_item = $IC->getItem(array("id" => $signupfee["associated_membership_id"], "extend" => array("prices" => true))); ?>
+			<? $membership_item = items()->getItem(array("id" => $signupfee["associated_membership_id"], "extend" => array("prices" => true))); ?>
 
 			
 				<ul class="offer" itemscope itemtype="http://schema.org/Offer">

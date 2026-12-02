@@ -15,7 +15,6 @@ $action = $page->actions();
 $page->bodyClass("purchasing");
 $page->pageTitle("Indkøb");
 
-$IC = new Items();
 
 include_once("classes/shop/pickupdate.class.php");
 $PC = new Pickupdate();
@@ -23,7 +22,7 @@ $PC = new Pickupdate();
 include_once("classes/system/department.class.php");
 $DC = new Department();
 
-$supermodel = $IC->typeObject("product");
+$supermodel = model("product");
 
 
 if($action) {
@@ -145,8 +144,8 @@ if($action) {
 	else if(count($action) == 2 && $action[0] == "disableProduct" && security()->validateCsrfToken()) {
 		
 		$item_id = $action[1];
-		$item = $IC->getItem(array("id" => $item_id));
-		$model = $IC->typeObject($item["itemtype"]);
+		$item = items()->getItem(array("id" => $item_id));
+		$model = model($item["itemtype"]);
 
 		$result = $model->status(["status", $item_id, "0"]);
 
@@ -167,8 +166,8 @@ if($action) {
 	else if(count($action) == 2 && $action[0] == "enableProduct" && security()->validateCsrfToken()) {
 		
 		$item_id = $action[1];
-		$item = $IC->getItem(array("id" => $item_id));
-		$model = $IC->typeObject($item["itemtype"]);
+		$item = items()->getItem(array("id" => $item_id));
+		$model = model($item["itemtype"]);
 
 		$result = $model->status(["status", $item_id, "1"]);
 

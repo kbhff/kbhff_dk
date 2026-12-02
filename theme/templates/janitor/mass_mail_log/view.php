@@ -6,7 +6,6 @@ global $model;
 $log_entry_id = $action[1];
 $log_entry = $model->getLogEntries(["id" => $log_entry_id]);
 
-$IC = new Items();
 
 ?>
 <div class="scene i:scene defaultEdit massMailView">

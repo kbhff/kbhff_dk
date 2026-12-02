@@ -6,8 +6,7 @@ global $model;
 $department_id = $action[1];
 $department = $model->getDepartment(array("id" => $department_id));
 
-$IC = new Items();
-$products = $IC->getItems(["where" => "itemtype REGEXP '^product'", "extend" => true]);
+$products = items()->getItems(["where" => "itemtype REGEXP '^product'", "extend" => true]);
 
 include_once("classes/shop/pickupdate.class.php");
 $PC = new Pickupdate();

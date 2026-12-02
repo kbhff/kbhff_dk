@@ -1,8 +1,7 @@
 <?php
 
 global $DC;
-global $IC;
-$model = $IC->typeObject("product");
+$model = model("product");
 
 $this->pageTitle("Tilføj nyt produkt");
 

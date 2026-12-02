@@ -3,7 +3,6 @@ global $action;
 global $model;
 
 $UC = new User();
-$IC = new Items();
 include_once("classes/users/member.class.php");
 $MC = new Member();
 

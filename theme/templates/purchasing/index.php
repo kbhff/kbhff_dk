@@ -9,7 +9,6 @@ $PC = new Pickupdate();
 include_once("classes/shop/supershop.class.php");
 $SC = new SuperShop();
 $UC = new User();
-$IC = new Items();
 
 $upcoming_pickupdates = $PC->getPickupdates(["after" => date("Y-m-d")]);
 $next_pickupdate = $upcoming_pickupdates ? $upcoming_pickupdates[0] : false;
@@ -23,19 +22,19 @@ else {
 
 $departments = $DC->getDepartments();
 
-$products = $IC->getItems(["where" => "itemtype REGEXP '^product'", "status" => 1, "order" => "created_at", "extend" => ["mediae" => true, "tags" => true]]);
-// $legacy_products = $IC->getItems(["where" => "itemtype = 'legacyproduct'", "order" => "created_at", "extend" => ["mediae" => true]]);
+$products = items()->getItems(["where" => "itemtype REGEXP '^product'", "status" => 1, "order" => "created_at", "extend" => ["mediae" => true, "tags" => true]]);
+// $legacy_products = items()->getItems(["where" => "itemtype = 'legacyproduct'", "order" => "created_at", "extend" => ["mediae" => true]]);
 
 
 // Get product tags
-$product_tags = $IC->getTags(["context" => "productgroup"]);
+$product_tags = items()->getTags(["context" => "productgroup"]);
 
 
 // All order products must be sorted by group tag and then alphabetically within each group
 $all_order_products = [];
 foreach($product_tags as $tag) {
 
-	$products_with_tag = $IC->getItems(["where" => "itemtype REGEXP '^product'", "tags" => $tag["context"].":".$tag["value"], "status" => 1, "extend" => ["mediae" => true, "tags" => true]]);
+	$products_with_tag = items()->getItems(["where" => "itemtype REGEXP '^product'", "tags" => $tag["context"].":".$tag["value"], "status" => 1, "extend" => ["mediae" => true, "tags" => true]]);
 	// debug(["products_with_tag", $tag, $products_with_tag]);
 
 	// Sort product array before adding to all_order_products
@@ -50,7 +49,7 @@ foreach($product_tags as $tag) {
 
 // Finally add products without tag
 $products_without_tags = [];
-$all_products_to_filter = $IC->getItems(["where" => "itemtype REGEXP '^product'", "status" => 1, "extend" => ["mediae" => true, "tags" => true]]);
+$all_products_to_filter = items()->getItems(["where" => "itemtype REGEXP '^product'", "status" => 1, "extend" => ["mediae" => true, "tags" => true]]);
 foreach($all_products_to_filter as $product) {
 	if(!$product["tags"]) {
 		$products_without_tags[] = $product;
@@ -119,7 +118,7 @@ usort($products, function ($a, $b) {
 });
 
 
-$disabled_products = $IC->getItems(["where" => "itemtype REGEXP '^product'", "status" => 0, "order" => "created_at", "extend" => ["mediae" => true, "tags" => true]]);
+$disabled_products = items()->getItems(["where" => "itemtype REGEXP '^product'", "status" => 0, "order" => "created_at", "extend" => ["mediae" => true, "tags" => true]]);
 // Sort disabled products
 usort($disabled_products, function ($a, $b) {
 	return ucfirst($a["name"]) <=> ucfirst($b["name"]);
@@ -269,9 +268,9 @@ $all_products = array_merge($products, $disabled_products);
 				$product_availability = "Ikke tilgængelig";
 			}
 			
-			$product_prices = $IC->getPrices(["item_id" => $product["id"]]);
+			$product_prices = items()->getPrices(["item_id" => $product["id"]]);
 
-			$media = $IC->sliceMediae($product, "single_media");
+			$media = items()->sliceMediae($product, "single_media");
 		?>
 			<li class="listing<?= $product["status"] ? "" : " archived" ?>">
 			<? if($media): ?>

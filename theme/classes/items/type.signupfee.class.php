@@ -48,7 +48,7 @@ class TypeSignupfee extends Itemtype {
 	function __construct() {
 
 		// Construct Itemtype class and pass itemtype as parameter
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// itemtype database
@@ -123,8 +123,7 @@ class TypeSignupfee extends Itemtype {
 
 	function saved($item_id) {
 
-		$IC = new Items();
-		$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+		$item = items()->getItem(["id" => $item_id, "extend" => true]);
 		
 		// update fixed_url_identifier based on sindex (if not defined)
 		if(!$item["fixed_url_identifier"]) {
@@ -136,8 +135,7 @@ class TypeSignupfee extends Itemtype {
 	// update fixed_url_identifier based on sindex (if not defined)
 	function updated($item_id) {
 
-		$IC = new Items();
-		$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+		$item = items()->getItem(["id" => $item_id, "extend" => true]);
 
 		if(!$item["fixed_url_identifier"]) {
 			$_POST["fixed_url_identifier"] = $item["sindex"];
@@ -153,15 +151,14 @@ class TypeSignupfee extends Itemtype {
 		include_once("classes/users/supermember.class.php");
 		$SuperSubscriptionClass = new SuperSubscription();
 		$MC = new SuperMember();
-		$IC = new Items();
 		$query = new Query();
 
 		
 		$order_id = $order["id"];
 		$user_id = $order["user_id"];
 
-		$signupfee_item = $IC->getItem(["id" => $order_item["item_id"], "extend" => true]);
-		$membership_type = $IC->getItem(["id" => $signupfee_item["associated_membership_id"], "extend" => ["subscription_method" => true]]);
+		$signupfee_item = items()->getItem(["id" => $order_item["item_id"], "extend" => true]);
+		$membership_type = items()->getItem(["id" => $signupfee_item["associated_membership_id"], "extend" => ["subscription_method" => true]]);
 		
 		$existing_membership = $MC->getMembers(["user_id" => $user_id]);
 		

@@ -4,14 +4,13 @@ $DC = new Department();
 $UC = new SuperUser();
 include_once("classes/users/supermember.class.php");
 $MC = new SuperMember();
-$IC = new Items();
 $SC = new SuperShop();
 global $action;
 
 $user_id = $action[1];
 $user = $UC->getKbhffUser(["user_id" => $user_id]);
 
-$memberships = $IC->getItems(array("itemtype" => "membership", "status" => 1, "extend" => array("subscription_method" => true, "prices" => true)));
+$memberships = items()->getItems(array("itemtype" => "membership", "status" => 1, "extend" => array("subscription_method" => true, "prices" => true)));
 
 $membership_options = array();
 foreach($memberships as $membership) {

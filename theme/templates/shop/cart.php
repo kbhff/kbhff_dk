@@ -1,7 +1,6 @@
 <?php
 global $action;
 global $model;
-$IC = new Items();
 $UC = new User();
 
 $this->pageTitle("Kurv");
@@ -60,7 +59,7 @@ if($cart && $cart["items"]) {
 			<? 
 			// Loop through all cart items and show information and editing options of each item.
 			foreach($cart_items_without_pickupdate as $cart_item):
-				$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true)));
+				$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true)));
 				$price = $model->getPrice($cart_item["item_id"], array("quantity" => $cart_item["quantity"], "currency" => $cart["currency"], "country" => $cart["country"]));
 			?>
 			<li class="item id:<?= $item["id"] ?>">
@@ -108,7 +107,7 @@ if($cart && $cart["items"]) {
 				<? endif; ?>
 
 				<? if(isset($item["associated_membership_id"])):
-					 $membership = $IC->getItem(["id" => $item["associated_membership_id"], "extend" => ["subscription_method" => true]]); 
+					 $membership = items()->getItem(["id" => $item["associated_membership_id"], "extend" => ["subscription_method" => true]]); 
 				?>
 				<p class="subscription_method">
 					<? if($membership["subscription_method"]["duration"] == "annually"): ?>
@@ -161,7 +160,7 @@ if($cart && $cart["items"]) {
 
 				<ul class="items">
 					<? foreach($pickupdate_cart_items as $cart_item):
-					$item = $IC->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
+					$item = items()->getItem(array("id" => $cart_item["item_id"], "extend" => array("subscription_method" => true))); 
 					$price = $model->getPrice($cart_item["item_id"], array("quantity" => $cart_item["quantity"], "currency" => $cart["currency"], "country" => $cart["country"]));
 					$cart_item_id = $cart_item["id"];
 					?>

@@ -20,7 +20,7 @@ class SuperUser extends SuperUserCore {
 	function __construct() {
 
 		// Construct SuperUserCore class
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 	
 	}
@@ -172,14 +172,13 @@ class SuperUser extends SuperUserCore {
 		if(count($action) == 2 && $this->validateList(array("item_id"))) {
 
 			$query = new Query();
-			$IC = new Items();
 			
 			include_once("classes/users/supermember.class.php");
 			$MC = new SuperMember();
 
 			$user_id = $action[1];
 			$item_id = $this->getProperty("item_id", "value");
-			$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+			$item = items()->getItem(["id" => $item_id, "extend" => true]);
 
 			$member = $MC->getMembers(array("user_id" => $user_id));
 
@@ -1013,7 +1012,6 @@ IT
 
 		$query = new Query();
 		$MC = new SuperMember();
-		$IC = new Items();
 		$SC = new SuperShop();
 
 		// default values
@@ -1032,7 +1030,7 @@ IT
 		$member = $MC->getMembers(["user_id" => $user_id]);
 		if($member && $member["order"] && $member["order"]["payment_status"] <= 1) {
 
-			$order_item = $IC->getItem(["id" => $member["order"]["items"][0]["item_id"]]);
+			$order_item = items()->getItem(["id" => $member["order"]["items"][0]["item_id"]]);
 
 			if($order_item && $order_item["itemtype"] == "signupfee") {
 				$result["type"] = "signupfee";
@@ -1054,7 +1052,7 @@ IT
 			if($unpaid_orders && count($unpaid_orders) == 1) {
 				
 				$unpaid_order = $SC->getOrders(["order_id" => $unpaid_orders[0]["id"]]);
-				$item = $IC->getItem(["id" => $unpaid_order["items"][0]["item_id"]]);
+				$item = items()->getItem(["id" => $unpaid_order["items"][0]["item_id"]]);
 
 				if($item && $item["itemtype"] == "signupfee") {
 					$result["type"] = "signupfee";
@@ -1695,7 +1693,6 @@ IT
 	function getDeletableInactiveUsers() {
 
 		$query = new Query();
-		$IC = new Items();
 		$SC = new Shop();
 
 		include_once("classes/users/supermember.class.php");

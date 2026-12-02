@@ -3,7 +3,6 @@ global $action;
 global $SC;
 global $DC;
 global $PC;
-global $IC;
 
 include_once("classes/users/superuser.class.php");
 $UC = new SuperUser();

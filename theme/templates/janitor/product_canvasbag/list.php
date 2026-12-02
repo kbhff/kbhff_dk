@@ -1,11 +1,10 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
 
-$items = $IC->getItems(array("itemtype" => $itemtype, "extend" => ["dependencies" => true, "tags" => true]));
+$items = items()->getItems(array("itemtype" => $itemtype, "extend" => ["dependencies" => true, "tags" => true]));
 
 ?>
 <div class="scene i:scene defaultList <?= $itemtype ?>List">

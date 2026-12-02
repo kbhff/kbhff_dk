@@ -8,7 +8,6 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 
 
 $action = $page->actions();
-$IC = new Items();
 
 set_time_limit(0);
 
@@ -2977,8 +2976,7 @@ if(is_array($action) && count($action)) {
 			
 
 			$query = new Query();
-			$IC = new Items();
-			$model = $IC->typeObject("legacyproduct");
+			$model = model("legacyproduct");
 
 			$sql = "SELECT explained FROM ".SITE_DB.".ff_producttypes";
 
@@ -2991,7 +2989,7 @@ if(is_array($action) && count($action)) {
 					if(!preg_match("/medlemskab|Kontingent/", $product["explained"])) {
 
 						// Does product exist
-						$matches = $IC->getItems(["itemtype" => "legacyproduct", "where" => "name = '".$product["explained"]."'", "limit" => 1]);
+						$matches = items()->getItems(["itemtype" => "legacyproduct", "where" => "name = '".$product["explained"]."'", "limit" => 1]);
 						if(!$matches) {
 
 							$_POST["status"] = "0";
@@ -3138,7 +3136,7 @@ if(is_array($action) && count($action)) {
 
 
 			// New products
-			$legacy_products = $IC->getItems(["itemtype" => "legacyproduct", "extend" => true]);
+			$legacy_products = items()->getItems(["itemtype" => "legacyproduct", "extend" => true]);
 			$legacy_products_index = [];
 			foreach($legacy_products as $legacy_product) {
 				$legacy_products_index[$legacy_product["name"]] = $legacy_product;

@@ -1,11 +1,10 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
 $item_id = $action[1];
-$item = $IC->getItem(array("id" => $item_id, "extend" => array("tags" => true, "user" => true, "comments" => true)));
+$item = items()->getItem(array("id" => $item_id, "extend" => array("tags" => true, "user" => true, "comments" => true)));
 ?>
 <div class="scene i:scene defaultEdit <?= $itemtype ?>Edit">
 	<h1>Edit Answer</h1>
@@ -17,7 +16,7 @@ $item = $IC->getItem(array("id" => $item_id, "extend" => array("tags" => true, "
 		<h2>Question and Answer</h2>
 		<p>Question was asked by: <?= $item["user_nickname"] ?>
 			<? if($item["about_item_id"]):
-				$related_item = $IC->getItem(array("id" => $item["about_item_id"], "extend" => true)); ?>
+				$related_item = items()->getItem(array("id" => $item["about_item_id"], "extend" => true)); ?>
 				<br />Asked about: <?= strip_tags($related_item["name"]) ?>
 			<? endif; ?>
 		</p>

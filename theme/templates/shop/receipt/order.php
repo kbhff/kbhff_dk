@@ -4,7 +4,6 @@ global $model;
 
 $this->pageTitle("Kvittering");
 
-$IC = new Items();
 $MC = new Member();
 
 $user_id = session()->value("user_id");
@@ -34,7 +33,7 @@ if($order_no) {
 	if($order) {
 		$total_order_price = $model->getTotalOrderPrice($order["id"]);
 		$remaining_order_price = $model->getRemainingOrderPrice($order["id"]);
-		$order_item = $IC->getItem(["id" => $order["items"][0]["item_id"]]);
+		$order_item = items()->getItem(["id" => $order["items"][0]["item_id"]]);
 
 		if($order_item["itemtype"] == "signupfee") {
 			$is_signupfee = true;

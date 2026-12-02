@@ -48,7 +48,7 @@ class TypeWeeklybag extends Itemtype {
 	function __construct() {
 
 		// Construct Itemtype class and pass itemtype as parameter
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// itemtype database
@@ -142,8 +142,7 @@ class TypeWeeklybag extends Itemtype {
 		// debug([$sql]);
 		if($query->sql($sql)) {
 
-			$IC = new Items();
-			return $IC->getItem(["id" => $query->result(0, "item_id"), "status" => 1, "extend" => true]);
+			return items()->getItem(["id" => $query->result(0, "item_id"), "status" => 1, "extend" => true]);
 
 		}
 		

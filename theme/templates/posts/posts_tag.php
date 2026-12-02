@@ -1,6 +1,5 @@
 <?php
 global $action;
-global $IC;
 global $itemtype;
 
 $selected_tag = urldecode($action[1]);
@@ -17,7 +16,7 @@ else {
 
 
 // Get posts
-$items = $IC->paginate([
+$items = items()->paginate([
 	"pattern" => [
 		"itemtype" => $itemtype, 
 		"status" => 1, 
@@ -33,7 +32,7 @@ $items = $IC->paginate([
 ]);
 
 
-$categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
+$categories = items()->getTags(array("context" => $itemtype, "order" => "value"));
 
 ?>
 
@@ -56,7 +55,7 @@ $categories = $IC->getTags(array("context" => $itemtype, "order" => "value"));
 		<?	if($items && $items["range_items"]): ?>
 			<ul class="items articles">
 				<? foreach($items["range_items"] as $item):
-					$media = $IC->sliceMediae($item, "mediae"); ?>
+					$media = items()->sliceMediae($item, "mediae"); ?>
 				<li class="item article id:<?= $item["item_id"] ?>" itemscope itemtype="http://schema.org/NewsArticle">
 
 					<? if($media): ?>

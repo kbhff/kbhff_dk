@@ -43,7 +43,7 @@ class Shop extends ShopCore {
 			"error_message" => "Quantity must be a number."
 		));	
 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 		$this->db_departments = SITE_DB.".project_departments";
 		$this->db_pickupdates = SITE_DB.".project_pickupdates";
@@ -94,7 +94,6 @@ class Shop extends ShopCore {
 			if($cart && $this->validateList(array("quantity", "item_id"))) {
 
 				$query = new Query();
-				$IC = new Items();
 				$UC = new User();
 
 				$custom_name = $this->getProperty("custom_name", "value");
@@ -102,7 +101,7 @@ class Shop extends ShopCore {
 				$quantity = $this->getProperty("quantity", "value");
 				$item_id = $this->getProperty("item_id", "value");
 				$pickupdate_id = getPost("pickupdate_id", "value");
-				$item = $IC->getItem(array("id" => $item_id));
+				$item = items()->getItem(array("id" => $item_id));
 				$price = $this->getPrice($item_id);
 
 				$department = $UC->getUserDepartment();
@@ -117,7 +116,7 @@ class Shop extends ShopCore {
 					if($item["itemtype"] == "signupfee") {
 
 						foreach($cart["items"] as $cart_item) {
-							$existing_item = $IC->getItem(array("id" => $cart_item["item_id"]));
+							$existing_item = items()->getItem(array("id" => $cart_item["item_id"]));
 							if($existing_item["itemtype"] == "signupfee") {
 								$cart = $this->deleteFromCart(array("deleteFromCart", $cart_reference, $cart_item["id"]));
 							}
@@ -200,7 +199,7 @@ class Shop extends ShopCore {
 						$query->sql($sql);
 	
 						// add callback to addedToCart
-						$model = $IC->typeObject($item["itemtype"]);
+						$model = model($item["itemtype"]);
 						if(method_exists($model, "addedToCart")) {
 							$model->addedToCart($item, $cart);
 						}
@@ -568,14 +567,13 @@ class Shop extends ShopCore {
 
 		include_once("classes/system/department.class.php");
 		$DC = new Department();
-		$IC = new Items();
 		include_once("classes/shop/pickupdate.class.php");
 		$PC = new Pickupdate();
-		$model = $IC->TypeObject("product");
+		$model = model("product");
 
 		$order_item_id = $action[1];
 		$order_item = $this->getOrderItems(["order_item_id" => $order_item_id]);
-		$item = $IC->getItem(["id" => $order_item["item_id"], "extend" => true]);
+		$item = items()->getItem(["id" => $order_item["item_id"], "extend" => true]);
 		
 		$department_id = getPost("department_id", "value");
 		$pickupdate_id = getPost("pickupdate_id", "value");
@@ -911,7 +909,6 @@ class Shop extends ShopCore {
 		if($cart_item && $order) {
 
 			$query = new Query();
-			$IC = new Items();
 
 
 	
@@ -919,7 +916,7 @@ class Shop extends ShopCore {
 			$item_id = $cart_item["item_id"];
 	
 			// get item details
-			$item = $IC->getItem(["id" => $item_id, "extend" => true]);
+			$item = items()->getItem(["id" => $item_id, "extend" => true]);
 	
 			if($item) {
 	
@@ -1090,11 +1087,10 @@ class Shop extends ShopCore {
 
 		if($order) {
 
-			$IC = new Items();
 
 			foreach ($order["items"] as $order_item) {
 
-				$item = $IC->getItem(["id" => $order_item["item_id"], "extend" => true]);
+				$item = items()->getItem(["id" => $order_item["item_id"], "extend" => true]);
 				
 				if($item["itemtype"] == "signupfee") {
 

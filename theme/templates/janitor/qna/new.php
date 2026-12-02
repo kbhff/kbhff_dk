@@ -1,10 +1,9 @@
 <?php
 global $action;
-global $IC;
 global $model;
 global $itemtype;
 
-$items = $IC->getItems(array("order" => "itemtype", "extend" => array("subscription_method" => true, "prices" => true)));
+$items = items()->getItems(array("order" => "itemtype", "extend" => array("subscription_method" => true, "prices" => true)));
 $item_options = $model->toOptions($items, "id", "name", ["add" => ["" => "Select an item"]]);
 
 ?>

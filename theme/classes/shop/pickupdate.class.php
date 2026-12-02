@@ -19,7 +19,7 @@ class Pickupdate extends Model {
 
 		// Construct Model class, passing the Pickupdate model as a parameter. 
 		// The Model class is constructed *before* adding values to Pickupdate model to ensure Pickupdate overwrites the standard values of Model 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 
 		// Define the name of table in database

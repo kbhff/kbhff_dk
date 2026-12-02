@@ -47,7 +47,7 @@ class User extends UserCore {
 	*/
 	function __construct() {
 
-		parent::__construct(get_class());
+		parent::__construct(get_class($this));
 
 		// Reset token, used in "user forgot password" flow
 		$this->addToModel("reset-token", array(
@@ -428,14 +428,13 @@ IT",
 		$query = new Query();
 		$MC = new Member();
 		$user_id = session()->value("user_id");
-		$IC = new Items();
 		$SC = new Shop();
 		
 
 		$member = $MC->getMembership();
 		if($member && $member["order"] && $member["order"]["payment_status"] <= 1) {
 
-			$order_item = $IC->getItem(["id" => $member["order"]["items"][0]["item_id"]]);
+			$order_item = items()->getItem(["id" => $member["order"]["items"][0]["item_id"]]);
 
 			if($order_item && $order_item["itemtype"] == "signupfee") {
 				$result["type"] = "signupfee";
@@ -457,7 +456,7 @@ IT",
 			if($unpaid_orders && count($unpaid_orders) == 1) {
 				
 				$unpaid_order = $SC->getOrders(["order_id" => $unpaid_orders[0]["id"]]);
-				$item = $IC->getItem(["id" => $unpaid_order["items"][0]["item_id"]]);
+				$item = items()->getItem(["id" => $unpaid_order["items"][0]["item_id"]]);
 
 				if($item && $item["itemtype"] == "signupfee") {
 					$result["type"] = "signupfee";
