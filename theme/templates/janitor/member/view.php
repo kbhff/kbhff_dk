@@ -2,7 +2,7 @@
 global $action;
 global $model;
 include_once("classes/shop/supershop.class.php");
-$SC = new SuperShop();
+$SC = supershop();
 include_once("classes/users/superuser.class.php");
 $UC = new SuperUser();
 include_once("classes/shop/supersubscription.class.php");
@@ -19,7 +19,7 @@ $membership = $model->getMembers(array("user_id" => $user_id));
 $orders = false;
 if(defined("SITE_SHOP") && SITE_SHOP) {
 	include_once("classes/shop/supershop.class.php");
-	$SC = new SuperShop();
+	$SC = supershop();
 
 	$orders = $SC->getOrders(array("user_id" => $user_id, "itemtype" => "membership"));
 }

@@ -22,12 +22,11 @@ $action = $page->actions();
 
 if(count($action) == 1) {
 	
-	$model = new Member();
+	$model = member();
 }
 elseif(count($action) >= 2) {
 	
-	include_once("classes/users/supermember.class.php");
-	$model = new SuperMember();
+	$model = supermember();
 }
 
 

@@ -835,10 +835,8 @@ class JanitorStripe {
 
 
 		include_once("classes/users/superuser.class.php");
-		$UC = new SuperUser();
-
-		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$UC = superuser();
+		$SC = supershop();
 
 
 		$checkout_session = $this->retrieveCheckoutSession($session_id);
@@ -1091,7 +1089,7 @@ class JanitorStripe {
 	// Request payment intent for cart
 	function requestPaymentIntentForCart($cart, $payment_method_id, $return_url) {
 
-		$SC = new Shop();
+		$SC = shop();
 		$amount = $SC->getTotalCartPrice($cart["id"]);
 		$currency = $cart["currency"];
 		$customer_id = $this->getCustomerId($cart["user_id"]);
@@ -1220,8 +1218,7 @@ class JanitorStripe {
 	// Charges now – allows for future charging
 	function requestPaymentIntentForOrder($order, $gateway_payment_method_id, $return_url) {
 
-		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		// Get intent for full order price – to be used for re-occuring subscriptions
 		$amount = $SC->getTotalOrderPrice($order["id"]);
@@ -1355,8 +1352,7 @@ class JanitorStripe {
 	// Charges now
 	function requestPaymentIntentForOrders($orders, $gateway_payment_method_id, $return_url) {
 
-		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 		// Get intent for full order price – to be used for re-occuring subscriptions
 
 		$amount = 0;
@@ -1832,8 +1828,7 @@ class JanitorStripe {
 	// Register captured payment
 	function registerPayment($order, $payment_intent) {
 
-		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$payment_method_id = $this->getStripePaymentMethodId();
 		$remaining_order_price = $SC->getRemainingOrderPrice($order["id"]);
@@ -1876,8 +1871,7 @@ class JanitorStripe {
 	// Register captured payment
 	function registerPayments($orders, $payment_intent) {
 
-		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$payment_method_id = $this->getStripePaymentMethodId();
 		$payment_ids = [];
@@ -1960,8 +1954,7 @@ class JanitorStripe {
 
 			if($payment_intent && $payment_intent->status === "requires_capture" && $payment_intent->metadata->order_no) {
 
-				include_once("classes/shop/supershop.class.php");
-				$SC = new SuperShop();
+				$SC = supershop();
 
 				$order = $SC->getOrders(["order_no" => $payment_intent->metadata->order_no]);
 				if($order) {
@@ -2064,8 +2057,7 @@ class JanitorStripe {
 	// Capture payment without an available intent
 	function capturePaymentWithoutIntent($order_id, $gateway_payment_method_id) {
 
-		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$order = $SC->getOrders(["order_id" => $order_id]);
 
@@ -2203,8 +2195,7 @@ class JanitorStripe {
 		include_once("classes/users/superuser.class.php");
 		$UC = new SuperUser();
 
-		include_once("classes/users/supermember.class.php");
-		$MC = new SuperMember();
+		$MC = supermember();
 
 		// $UC = new User();
 		$user = $UC->getUsers(["user_id" => $user_id]);

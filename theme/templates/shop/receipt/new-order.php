@@ -5,7 +5,7 @@ global $model;
 $this->pageTitle("Kvittering");
 
 $UC = new User();
-$MC = new Member();
+$MC = member();
 
 $user_id = session()->value("user_id");
 message()->resetMessages();

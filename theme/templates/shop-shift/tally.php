@@ -1,7 +1,7 @@
 <?php
 global $action;
 global $TC;
-$SC = new Shop();
+$SC = shop();
 
 include_once("classes/system/department.class.php");
 $DC = new Department();

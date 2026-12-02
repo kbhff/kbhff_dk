@@ -2,8 +2,8 @@
 include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new User();
-$MC = new Member();
-$SC = new Shop();
+$MC = member();
+$SC = shop();
 $user = $UC->getKbhffUser();
 $departments = $DC->getDepartments(["accepts_signup" => 1]);
 $user_department = $UC->getUserDepartment();

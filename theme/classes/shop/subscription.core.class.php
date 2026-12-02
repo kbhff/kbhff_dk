@@ -107,7 +107,7 @@ class SubscriptionCore extends Model {
 		}
 
 		$query = new Query();
-		$SC = new Shop();
+		$SC = shop();
 
 		// check for specific subscription for current user
 		if($item_id !== false) {
@@ -211,7 +211,7 @@ class SubscriptionCore extends Model {
 
 			$query = new Query();
 			$SC = new Shop; 
-			// $MC = new Member();
+			// $MC = member();
 	
 			$item_id = $this->getProperty("item_id", "value");
 			$order_id = $this->getProperty("order_id", "value");
@@ -246,7 +246,7 @@ class SubscriptionCore extends Model {
 							return false;
 						}
 		
-						$SC = new Shop();
+						$SC = shop();
 						// check if order_id is valid
 						$order = $SC->getOrders(array("order_id" => $order_id));
 						if(!$order) {
@@ -344,9 +344,9 @@ class SubscriptionCore extends Model {
 		// values are valid
 		if(count($action) == 2) {
 
-			$SC = new Shop();
+			$SC = shop();
 			$query = new Query();
-			$MC = new Member();
+			$MC = member();
 
 			$subscription_id = $action[1];
 			$item_id = $this->getProperty("item_id", "value");

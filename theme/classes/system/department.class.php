@@ -393,7 +393,7 @@ class Department extends Model {
 			// Ask the database to delete the row with the id that came from $action. 
 			$id = $action[1];
 			$query = new Query();
-			$SC = new Shop();
+			$SC = shop();
 
 			$department = $this->getDepartment(["id" => $id]);
 			if($department)	{
@@ -670,7 +670,7 @@ class Department extends Model {
 
 			$query = new Query();
 
-			$SC = new Shop();
+			$SC = shop();
 
 			$department_pickupdate_cart_items = $SC->getPickupdateCartItems($pickupdate_id, ["department_id" => $department_id]);
 			$department_pickupdate_order_items = $SC->getPickupdateOrderItems($pickupdate_id, ["department_id" => $department_id]);

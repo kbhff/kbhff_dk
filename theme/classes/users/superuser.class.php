@@ -80,8 +80,7 @@ class SuperUser extends SuperUserCore {
 			$user["maillists"] = $this->getMaillists(["user_id" => $user_id]);
 
 			if((defined("SITE_SHOP") && SITE_SHOP)) {
-				include_once("classes/users/supermember.class.php");
-				$MC = new SuperMember();
+				$MC = supermember();
 				$user["membership"] = $MC->getMembers(["user_id" => $user_id]);
 			}
 
@@ -173,8 +172,7 @@ class SuperUser extends SuperUserCore {
 
 			$query = new Query();
 			
-			include_once("classes/users/supermember.class.php");
-			$MC = new SuperMember();
+			$MC = supermember();
 
 			$user_id = $action[1];
 			$item_id = $this->getProperty("item_id", "value");
@@ -1011,8 +1009,8 @@ IT
 	function hasUnpaidMembership($_options = false) {
 
 		$query = new Query();
-		$MC = new SuperMember();
-		$SC = new SuperShop();
+		$MC = supermember();
+		$SC = supershop();
 
 		// default values
 		$user_id = false;
@@ -1693,10 +1691,9 @@ IT
 	function getDeletableInactiveUsers() {
 
 		$query = new Query();
-		$SC = new Shop();
+		$SC = shop();
 
-		include_once("classes/users/supermember.class.php");
-		$MC = new SuperMember();
+		$MC = supermember();
 
 		$members = $MC->getMembers();
 		// debug(["all", $members]);
@@ -1836,7 +1833,7 @@ IT
 
 				// check for unpaid orders
 				include_once("classes/shop/supershop.class.php");
-				$SC = new SuperShop();
+				$SC = supershop();
 				$unpaid_orders = $SC->getUnpaidOrders(["user_id" => $user_id]);
 
 				// debug(["up", $unpaid_orders]);

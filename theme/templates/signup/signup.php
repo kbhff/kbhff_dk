@@ -2,7 +2,7 @@
 global $action;
 global $model;
 
-$SC = new Shop();
+$SC = shop();
 
 $page_item = items()->getItem(array("tags" => "page:signup", "status" => 1, "extend" => array("user" => true, "tags" => true, "mediae" => true)));
 if($page_item) {

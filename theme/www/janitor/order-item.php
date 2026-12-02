@@ -12,7 +12,7 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 $action = $page->actions();
 
 include_once("classes/shop/supershop.class.php");
-$SC = new SuperShop();
+$SC = supershop();
 
 include_once("classes/system/department.class.php");
 $DC = new Department();

@@ -4,7 +4,7 @@ global $model;
 global $SC;
 
 $UC = new SuperUser();
-$model = new SuperShop();
+$model = supershop();
 
 $order_no = $action[1];
 $amount = "";

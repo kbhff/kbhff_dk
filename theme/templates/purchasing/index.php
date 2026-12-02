@@ -7,7 +7,7 @@ $DC = new Department();
 include_once("classes/shop/pickupdate.class.php");
 $PC = new Pickupdate();
 include_once("classes/shop/supershop.class.php");
-$SC = new SuperShop();
+$SC = supershop();
 $UC = new User();
 
 $upcoming_pickupdates = $PC->getPickupdates(["after" => date("Y-m-d")]);

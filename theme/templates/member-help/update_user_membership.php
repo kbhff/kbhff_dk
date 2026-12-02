@@ -4,8 +4,7 @@ global $action;
 global $itemtype;
 
 $UC = new SuperUser();
-include_once("classes/users/supermember.class.php");
-$MC = new SuperMember();
+$MC = supermember();
 
 $user_id = $action[1];
 $user = $UC->getKbhffUser(["user_id" => $user_id]);

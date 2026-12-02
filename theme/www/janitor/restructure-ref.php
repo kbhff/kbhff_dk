@@ -2725,7 +2725,7 @@ if(is_array($action) && count($action)) {
 
 			$orders = getAllOrders();
 			output("TOTAL ORDERS TO IMPORT: " . count($orders));
-			$SC = new Shop();
+			$SC = shop();
 
 
 			// Membership ID

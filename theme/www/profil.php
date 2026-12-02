@@ -9,7 +9,7 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 
 $action = $page->actions();
 $UC = new User();
-$MC = new Member();
+$MC = member();
 $query = new Query();
 
 

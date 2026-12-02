@@ -1,7 +1,7 @@
 <?php
 global $action;
 $order_no = $action[1];
-$SC = new SuperShop();
+$SC = supershop();
 
 $order = $SC->getOrders(["order_no" => $order_no]);
 

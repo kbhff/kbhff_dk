@@ -15,7 +15,7 @@ $query = new Query();
 include_once("classes/shop/supersubscription.class.php");
 $subs_cl = new SuperSubscription();
 include_once("classes/shop/supershop.class.php");
-$shop_cl = new SuperShop();
+$shop_cl = supershop();
 include_once("classes/users/superuser.class.php");
 $user_cl = new SuperUser();
 

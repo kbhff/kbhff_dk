@@ -6,7 +6,7 @@ global $itemtype;
 include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new SuperUser();
-$SC = new Shop();
+$SC = shop();
 
 $user_id = $action[1];
 $departments = $DC->getDepartments();

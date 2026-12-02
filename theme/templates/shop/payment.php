@@ -5,7 +5,7 @@ global $model;
 $this->pageTitle("Betaling");
 
 $UC = new User();
-$MC = new Member();
+$MC = member();
 
 // get current user id
 $user_id = session()->value("user_id");

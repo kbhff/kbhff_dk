@@ -62,7 +62,7 @@ class SuperSubscriptionCore extends Subscription {
 		$query = new Query();
 
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 		include_once("classes/users/superuser.class.php");
 		$UC = new SuperUser();
 
@@ -218,10 +218,9 @@ class SuperSubscriptionCore extends Subscription {
 		// values are valid
 		if(count($action) == 1 && $this->validateList(array("item_id", "user_id"))) {
 			include_once("classes/shop/supershop.class.php");
-			include_once("classes/users/supermember.class.php");
 			$query = new Query();
-			$SC = new SuperShop();
-			$MC = new SuperMember();
+			$SC = supershop();
+			$MC = supermember();
 
 			$user_id = $this->getProperty("user_id", "value");
 			$item_id = $this->getProperty("item_id", "value");
@@ -339,8 +338,7 @@ class SuperSubscriptionCore extends Subscription {
 		// values are valid
 		if(count($action) == 2) {
 
-			include_once("classes/users/supermember.class.php");
-			$MC = new SuperMember();
+			$MC = supermember();
 			$query = new Query();
 
 			$subscription_id = $action[1];
@@ -585,7 +583,7 @@ class SuperSubscriptionCore extends Subscription {
 			$query = new Query();
 
 			include_once("classes/shop/supershop.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 
 			include_once("classes/users/superuser.class.php");
 			$UC = new SuperUser();

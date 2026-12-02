@@ -2,7 +2,7 @@
 // Get methods for user and shop data manipulation
 include_once("classes/users/superuser.class.php");
 $UC = new SuperUser();
-$SC = new Shop();
+$SC = shop();
 $HTML = new HTML();
 
 // Get current user and related department

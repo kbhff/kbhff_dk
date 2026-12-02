@@ -2,7 +2,7 @@
 include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new SuperUser();
-$SC = new SuperShop();
+$SC = supershop();
 global $action;
 $order_item_id = $action[1];
 $user_id = $action[2];

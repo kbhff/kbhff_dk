@@ -17,7 +17,7 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 $action = $page->actions();
 
 include_once("classes/shop/supershop.class.php");
-$model = new SuperShop();
+$model = supershop();
 
 
 $page->bodyClass("shop");

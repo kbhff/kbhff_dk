@@ -16,14 +16,13 @@ $action = $page->actions();
 
 // define which model this controller is referring to
 $model = new SuperUser();
-$SC = new SuperShop();
+$SC = supershop();
 $UC = new User();
 include_once("classes/shop/pickupdate.class.php");
 $PC = new Pickupdate();
 include_once("classes/system/department.class.php");
 $DC = new Department();
-include_once("classes/users/supermember.class.php");
-$MC = new SuperMember();
+$MC = supermember();
 
 // page info
 $page->bodyClass("member_help");
@@ -798,7 +797,7 @@ if($action) {
 
 
 			include_once("classes/shop/supershop.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 
 
 			$checkout_session = payment()->retrieveCheckoutSession($session_id);

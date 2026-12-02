@@ -3,6 +3,9 @@
 * @package janitor.member
 */
 
+include_once("classes/member/member.core.class.php");
+include_once("classes/member/member.class.php");
+
 class SuperMemberCore extends Member {
 
 	/**
@@ -48,7 +51,7 @@ class SuperMemberCore extends Member {
 		$query = new Query();
 		include_once("classes/shop/supershop.class.php");
 		include_once("classes/users/superuser.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 		$UC = new SuperUser();
 
 
@@ -243,7 +246,7 @@ class SuperMemberCore extends Member {
 		include_once("classes/users/superuser.class.php");
 		$UC = new SuperUser();
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$membership_model = model("membership");
 
@@ -715,7 +718,7 @@ class SuperMemberCore extends Member {
 			include_once("classes/users/superuser.class.php");
 			$query = new Query();
 			$UC = new SuperUser();
-			$SC = new SuperShop();
+			$SC = supershop();
 
 			$user_id = $action[1];
 			$item_id = $this->getProperty("item_id", "value");
@@ -881,7 +884,7 @@ class SuperMemberCore extends Member {
 
 			$query = new Query();
 			include_once("classes/shop/supershop.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 			include_once("classes/users/superuser.class.php");
 			$UC = new SuperUser();
 
@@ -942,7 +945,7 @@ class SuperMemberCore extends Member {
 			include_once("classes/shop/supershop.class.php");
 			include_once("classes/shop/supersubscription.class.php");
 			include_once("classes/users/superuser.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 			$UC = new SuperUser();
 			$SuperSubscriptionClass = new SuperSubscription();
 			$query = new Query();

@@ -8,7 +8,7 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 
 
 $action = $page->actions();
-$model = new Shop();
+$model = shop();
 
 
 include_once("classes/shop/pickupdate.class.php");

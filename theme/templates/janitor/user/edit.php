@@ -84,7 +84,7 @@ if($item && $item["status"] >= 0) {
 	$unpaid_orders = false;
 	if(defined("SITE_SHOP") && SITE_SHOP) {
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$unpaid_orders = $SC->getUnpaidOrders(["user_id" => $user_id]);
 	}

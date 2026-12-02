@@ -13,7 +13,7 @@ $carts = false;
 
 if(defined("SITE_SHOP") && SITE_SHOP) {
 	include_once("classes/shop/supershop.class.php");
-	$SC = new SuperShop();
+	$SC = supershop();
 
 	$orders = $SC->getOrders(array("user_id" => $user_id));
 	$carts = $SC->getCarts(array("user_id" => $user_id));

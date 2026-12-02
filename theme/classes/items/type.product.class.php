@@ -414,7 +414,7 @@ class TypeProduct extends Itemtype {
 
 	function updated($item_id) {
 
-		$SC = new Shop();
+		$SC = shop();
 		include_once("classes/shop/pickupdate.class.php");
 		$PC = new Pickupdate();
 		$query = new Query();

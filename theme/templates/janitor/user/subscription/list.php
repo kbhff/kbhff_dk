@@ -4,7 +4,7 @@ global $model;
 
 if(defined("SITE_SHOP") && SITE_SHOP) {
 	include_once("classes/shop/supershop.class.php");
-	$SC = new SuperShop();
+	$SC = supershop();
 }
 
 include_once("classes/shop/supersubscription.class.php");

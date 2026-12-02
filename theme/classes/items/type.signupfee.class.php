@@ -148,9 +148,8 @@ class TypeSignupfee extends Itemtype {
 	function ordered($order_item, $order) {
 
 		include_once("classes/shop/supersubscription.class.php");
-		include_once("classes/users/supermember.class.php");
 		$SuperSubscriptionClass = new SuperSubscription();
-		$MC = new SuperMember();
+		$MC = supermember();
 		$query = new Query();
 
 		

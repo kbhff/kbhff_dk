@@ -8,9 +8,9 @@ include_once($_SERVER["FRAMEWORK_PATH"]."/config/init.php");
 
 
 $action = $page->actions();
-$SC = new Shop();
+$SC = shop();
 $model = new User();
-$MC = new Member();
+$MC = member();
 
 $page->bodyClass("signup");
 $page->pageTitle("Bliv medlem");

@@ -237,7 +237,7 @@ class User extends UserCore {
 			$user["maillists"] = $this->getMaillists();
 	
 			if((defined("SITE_SHOP") && SITE_SHOP)) {
-				$MC = new Member();
+				$MC = member();
 				$user["membership"] = $MC->getMembership();
 			}
 	
@@ -426,9 +426,9 @@ IT",
 	function hasUnpaidMembership($_option = false) {
 
 		$query = new Query();
-		$MC = new Member();
+		$MC = member();
 		$user_id = session()->value("user_id");
-		$SC = new Shop();
+		$SC = shop();
 		
 
 		$member = $MC->getMembership();
@@ -810,12 +810,12 @@ IT",
 				$cart_reference = isset($_COOKIE["cart_reference"]) ? $_COOKIE["cart_reference"] : false;
 			}
 			if($cart_reference) {
-				$MC = new Member();
+				$MC = member();
 				
 				$membership = $MC->getMembership();
 				
 				if($membership && $membership["subscription_id"]) {
-					$SC = new Shop();
+					$SC = shop();
 					$cart = $SC->deleteSignupfeesAndMembershipsFromCart();
 				}
 			}

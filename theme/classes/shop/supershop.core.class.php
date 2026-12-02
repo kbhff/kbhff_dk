@@ -4,6 +4,8 @@
 */
 
 
+include_once("classes/shop/shop.core.class.php");
+include_once("classes/shop/shop.class.php");
 
 /**
 * Cart and Order helper class
@@ -1890,8 +1892,7 @@ class SuperShopCore extends Shop {
 	// get best available price for item
 	function getPrice($item_id, $_options = false) {
 		global $page;
-		include_once("classes/users/supermember.class.php");
-		$MC = new SuperMember();
+		$MC = supermember();
 
 		$quantity = false;
 		$currency = false;
@@ -2247,8 +2248,7 @@ class SuperShopCore extends Shop {
 
 			include_once("classes/users/superuser.class.php");
 			$UC = new SuperUser();
-			include_once("classes/users/supermember.class.php");
-			$MC = new SuperMember();
+			$MC = supermember();
 			include_once("classes/shop/supersubscription.class.php");
 			$SuperSubscriptionClass = new SuperSubscription();
 

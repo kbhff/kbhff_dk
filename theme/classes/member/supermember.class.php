@@ -4,7 +4,7 @@
 * Meant to allow local member additions/overrides, with superuser privileges
 */
 
-include_once("classes/users/supermember.core.class.php");
+include_once("classes/member/supermember.core.class.php");
 
 
 class SuperMember extends SuperMemberCore {

@@ -32,7 +32,7 @@ if(isset($action[1])) {
 
 		// get potential user membership
 		include_once("classes/users/member.class.php");
-		$MC = new Member();
+		$MC = member();
 		$membership = $MC->getMembership();
 
 		// get order prices

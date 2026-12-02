@@ -3,7 +3,7 @@ global $model;
 global $action;
 // Get methods for user and shop data manipulation
 $UC = new SuperUser();
-$SC = new SuperShop();
+$SC = supershop();
 
 // Get current user and related department
 $member_user_id = $action[1];

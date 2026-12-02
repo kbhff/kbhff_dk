@@ -600,7 +600,7 @@ class ShopCore extends Model {
 	// get best available price for item
 	function getPrice($item_id, $_options = false) {
 		global $page;
-		$MC = new Member();
+		$MC = member();
 
 		$user_id = session()->value("user_id");
 

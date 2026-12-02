@@ -2,9 +2,8 @@
 include_once("classes/system/department.class.php");
 $DC = new Department();
 $UC = new SuperUser();
-include_once("classes/users/supermember.class.php");
-$MC = new SuperMember();
-$SC = new SuperShop();
+$MC = supermember();
+$SC = supershop();
 global $action;
 
 $user_id = $action[1];

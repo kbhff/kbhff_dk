@@ -4,7 +4,7 @@ global $model;
 
 $this->pageTitle("Kvittering");
 
-$MC = new Member();
+$MC = member();
 
 $user_id = session()->value("user_id");
 

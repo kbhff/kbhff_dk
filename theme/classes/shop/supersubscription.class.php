@@ -55,8 +55,7 @@ class SuperSubscription extends SuperSubscriptionCore {
 
 		logger()->addLog("SuperUser->renewalDenied: item_id:".$subscription["item_id"].", subscription_id:".$subscription["id"].", user_id:".$subscription["user_id"].", expires_at:".$subscription["expires_at"]);
 
-		include_once("classes/users/supermember.class.php");
-		$MC = new SuperMember();
+		$MC = supermember();
 
 
 		// get item with subscription method
@@ -91,7 +90,7 @@ class SuperSubscription extends SuperSubscriptionCore {
 			$query = new Query();
 
 			include_once("classes/shop/supershop.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 
 			include_once("classes/users/superuser.class.php");
 			$UC = new SuperUser();

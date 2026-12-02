@@ -1,9 +1,8 @@
 <?php
 global $action;
 global $model;
-$SC = new Shop();
-include_once("classes/users/supermember.class.php");
-$MC = new SuperMember();
+$SC = shop();
+$MC = supermember();
 include_once("classes/users/superuser.class.php");
 $UC = new SuperUser();
 

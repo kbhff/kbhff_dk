@@ -821,7 +821,7 @@ class Tally extends Model {
 	function cashOrderItemsSummary($tally_id) {
 
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 		$query = new Query();
 		$cash_orders = [];
 		

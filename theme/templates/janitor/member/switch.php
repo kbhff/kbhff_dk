@@ -2,7 +2,7 @@
 global $action;
 global $model;
 include_once("classes/shop/supershop.class.php");
-$SC = new SuperShop();
+$SC = supershop();
 include_once("classes/users/superuser.class.php");
 $UC = new SuperUser();
 

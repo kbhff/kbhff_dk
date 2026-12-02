@@ -1,7 +1,7 @@
 <?php
 // Get methods for user and shop data manipulation
 $UC = new User();
-$SC = new Shop();
+$SC = shop();
 $HTML = new HTML();
 
 // Get current user and related department

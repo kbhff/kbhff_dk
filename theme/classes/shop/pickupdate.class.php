@@ -292,7 +292,7 @@ class Pickupdate extends Model {
 			$pickupdate_id = $action[1];
 			$pickupdate = $this->getPickupdate(["id" => $pickupdate_id]);
 
-			$SC = new Shop();
+			$SC = shop();
 			$pickupdate_cart_items = $SC->getPickupdateCartItems($pickupdate_id);
 			$pickupdate_order_items = $SC->getPickupdateOrderItems($pickupdate_id);
 			

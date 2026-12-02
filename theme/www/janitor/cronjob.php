@@ -33,7 +33,7 @@ if(is_array($action) && count($action)) {
 	if(preg_match("/^cancelUnpaidOrders$/", $action[0])) {
 
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$output = new Output();
 		$output->screen($SC->cancelUnpaidOrders($action));
@@ -44,7 +44,7 @@ if(is_array($action) && count($action)) {
 	else if(preg_match("/^sendCancellationWarnings$/", $action[0])) {
 
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$output = new Output();
 		$output->screen($SC->sendOrderCancellationWarnings($action));
@@ -99,7 +99,7 @@ if(is_array($action) && count($action)) {
 	else if(preg_match("/^removeExceededDeadlineCartItems$/", $action[0])) {
 
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$output = new Output();
 		$output->screen($SC->removeExceededDeadlineCartItems($action));
@@ -110,7 +110,7 @@ if(is_array($action) && count($action)) {
 	else if(preg_match("/^cancelUnpaidRenewalOrdersFromLastYear$/", $action[0])) {
 
 		include_once("classes/shop/supershop.class.php");
-		$SC = new SuperShop();
+		$SC = supershop();
 
 		$output = new Output();
 		$output->screen($SC->cancelUnpaidRenewalOrdersFromLastYear($action));

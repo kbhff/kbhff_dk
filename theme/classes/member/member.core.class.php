@@ -47,7 +47,7 @@ class MemberCore extends Model {
 		if($user_id > 1) {
 
 			$query = new Query();
-			$SC = new Shop();
+			$SC = shop();
 
 
 			// membership with subscription (active)
@@ -146,7 +146,7 @@ class MemberCore extends Model {
 			
 			$query = new Query();
 			$UC = new User();
-			$SC = new Shop();
+			$SC = shop();
 
 			$item_id = $this->getProperty("item_id", "value");
 
@@ -318,7 +318,7 @@ class MemberCore extends Model {
 		if(count($action) == 1 && $this->validateList(array("item_id"))) {
 
 			$query = new Query();
-			$SC = new Shop();
+			$SC = shop();
 
 			$item_id = $this->getProperty("item_id", "value");
 	
@@ -378,7 +378,7 @@ class MemberCore extends Model {
 		if(count($action) == 1 && $this->validateList(array("item_id"))) {
 			
 			$query = new Query();
-			$SC = new Shop();
+			$SC = shop();
 			$SubscriptionClass = new Subscription();
 
 			$item_id = $this->getProperty("item_id", "value");

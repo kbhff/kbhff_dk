@@ -3118,7 +3118,7 @@ if(is_array($action) && count($action)) {
 				exit();
 			}
 
-			$SC = new Shop();
+			$SC = shop();
 
 
 			// Membership ID
@@ -3443,7 +3443,7 @@ if(is_array($action) && count($action)) {
 
 			output("order_create_membership_orders");
 
-			$SC = new Shop();
+			$SC = shop();
 
 
 			// Membership ID

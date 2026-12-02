@@ -4,7 +4,7 @@ global $model;
 
 $UC = new User();
 include_once("classes/users/member.class.php");
-$MC = new Member();
+$MC = member();
 
 // get user and order information 
 $user_id = session()->value("user_id");

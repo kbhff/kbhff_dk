@@ -185,9 +185,8 @@ class TypeMembership extends Itemtype {
 
 
 		include_once("classes/shop/supersubscription.class.php");
-		include_once("classes/users/supermember.class.php");
 		$SuperSubscriptionClass = new SuperSubscription();
-		$MC = new SuperMember();
+		$MC = supermember();
 
 		$item = items()->getItem(["id" => $order_item["item_id"], "extend" => ["subscription_method" => true]]);
 		$item_id = $order_item["item_id"];

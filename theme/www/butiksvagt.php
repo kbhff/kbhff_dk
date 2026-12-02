@@ -18,7 +18,7 @@ include_once("classes/shop/pickupdate.class.php");
 $PC = new Pickupdate();
 
 include_once("classes/shop/supershop.class.php");
-$SC = new SuperShop();
+$SC = supershop();
 
 // page info
 $page->bodyClass("shop_shift");

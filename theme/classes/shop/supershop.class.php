@@ -603,7 +603,7 @@ class SuperShop extends SuperShopCore {
 			$UC = new SuperUser();
 
 			include_once("classes/shop/supershop.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 
 			include_once("classes/shop/pickupdate.class.php");
 			$PC = new Pickupdate();
@@ -695,7 +695,7 @@ class SuperShop extends SuperShopCore {
 			$UC = new SuperUser();
 
 			include_once("classes/shop/supershop.class.php");
-			$SC = new SuperShop();
+			$SC = supershop();
 
 			include_once("classes/shop/pickupdate.class.php");
 			$PC = new Pickupdate();

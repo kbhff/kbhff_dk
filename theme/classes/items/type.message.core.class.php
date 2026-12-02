@@ -723,8 +723,7 @@ class TypeMessageCore extends Itemtype {
 						// MEMBERSHIP DATA
 						if(defined("SITE_MEMBERS") && SITE_MEMBERS && preg_match("/MEMBER_ID|MEMBERSHIP|MEMBERSHIP_PRICE|ORDER_NO/", implode(",", $needed_values))) {
 
-							include_once("classes/users/supermember.class.php");
-							$MC = new SuperMember();
+							$MC = supermember();
  
 							$member = $MC->getMembers(["user_id" => $subscriber["user_id"]]);
 
@@ -745,10 +744,9 @@ class TypeMessageCore extends Itemtype {
 
 							if(array_search("MEMBERSHIP_PRICE", $needed_values) !== false) {
 
-								include_once("classes/shop/supershop.class.php");
-								$SC = new SuperShop();
+								$SC = supershop();
 
-								include_once("classes/shop/supersubscription.class.php");
+								include_once("classes/shop/supersubssupershop()ss.php");
 								$SUC = new SuperSubscription();
 
 								$subscription = $SUC->getSubscriptions(["user_id" => $member["user_id"], "subscription_id" => $member["subscription_id"]]);

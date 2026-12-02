@@ -102,8 +102,7 @@ class TypeMessage extends TypeMessageCore {
 	function sendKbhffMessage($action) {
 
 		global $UC;
-		include_once("classes/users/supermember.class.php");
-		$MC = new SuperMember();
+		$MC = supermember();
 
 		$this->getPostedEntities();
 
